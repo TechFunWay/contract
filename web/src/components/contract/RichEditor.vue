@@ -139,4 +139,21 @@ defineExpose({ insertHTML })
 .editor-body :deep(.ct-field) * {
   @apply pointer-events-none;
 }
+/* 表格字段的占位符是块级 div（表格不能塞在 p 里），要让用户看得见、
+   点得到——否则插入正文后正文里像是少了一块。 */
+.editor-body :deep(div.ct-table) {
+  @apply my-3 px-4 py-6 rounded-xl border-2 border-dashed border-brand-500/50 bg-brand-500/5 text-brand-600 dark:text-brand-300 text-sm text-center select-none;
+}
+/* 导入 docx 带来的表格在编辑器里也要看得见边框与表头底色，
+   否则用户无法判断表格结构对不对。 */
+.editor-body :deep(table) {
+  @apply w-full my-3 border-collapse;
+}
+.editor-body :deep(td),
+.editor-body :deep(th) {
+  @apply border border-border px-2 py-1.5 align-middle;
+}
+.editor-body :deep(th) {
+  @apply font-semibold;
+}
 </style>

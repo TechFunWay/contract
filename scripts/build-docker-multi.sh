@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # 多平台（linux/amd64 + linux/arm64）合并 manifest 的镜像，两种产物：
-#   默认        —— 本地 OCI 归档 release/<VERSION>/techfunway-contract-<VERSION>-multiarch.oci.tar
+#   默认        —— 本地 OCI 归档 release/<VERSION>/techfunway-contract-<VERSION>-docker-multiarch.oci.tar
 #   PUSH=1      —— 同一份合并 manifest 推到 Docker Hub（techfunways/contract 的
 #                 :v<版本> 与 :latest），需先 docker login 且账号能写该命名空间
 #   SKIP_OCI=1  —— 跳过本地归档（只推送时用，不重打已随发行目录分发的归档）
@@ -31,7 +31,7 @@ esac
 BUILD_TIME="$(date +%Y-%m-%dT%H:%M:%S)"
 GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")"
 OUTPUT_DIR="release/${VERSION}"
-OUTPUT_FILE="${OUTPUT_DIR}/techfunway-contract-${VERSION}-multiarch.oci.tar"
+OUTPUT_FILE="${OUTPUT_DIR}/techfunway-contract-${VERSION}-docker-multiarch.oci.tar"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "Error: Docker is required to build the multi-platform image."

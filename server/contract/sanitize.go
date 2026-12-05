@@ -43,6 +43,9 @@ var allowedStyleProps = map[string]bool{
 
 var classAllowed = map[string]bool{"ct-field": true, "ct-value": true, "ct-blank": true}
 
+// tableClassAllowed 表格占位符的 class（只认 div 上的 ct-table）。
+var tableClassAllowed = map[string]bool{"ct-table": true}
+
 // SanitizeHTML 清洗富文本 HTML，返回白名单内的安全 HTML。
 func SanitizeHTML(src string) (string, error) {
 	nodes, err := parseFragment(src)
@@ -119,15 +122,22 @@ func cleanAttr(tag string, attr html.Attribute) (html.Attribute, bool) {
 	key := strings.ToLower(attr.Key)
 	switch key {
 	case "data-field":
-		if tag != "span" || !validFieldKey(attr.Val) {
+		// 占位符：span.ct-field（普通字段）或 div.ct-table（表格字段）。
+		if tag != "span" && tag != "div" {
+			return html.Attribute{}, false
+		}
+		if !validFieldKey(attr.Val) {
 			return html.Attribute{}, false
 		}
 		return attr, true
 	case "class":
-		if tag != "span" || !classAllowed[attr.Val] {
-			return html.Attribute{}, false
+		if tag == "span" && classAllowed[attr.Val] {
+			return attr, true
 		}
-		return attr, true
+		if tag == "div" && tableClassAllowed[attr.Val] {
+			return attr, true
+		}
+		return html.Attribute{}, false
 	case "href":
 		if tag != "a" || !safeURL(attr.Val) {
 			return html.Attribute{}, false

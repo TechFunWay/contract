@@ -1,23 +1,25 @@
 <template>
   <div class="auth-root">
-    <!-- Immersive background layers -->
-    <div class="bg-base"></div>
-    <div class="aurora aurora-1"></div>
-    <div class="aurora aurora-2"></div>
-    <div class="aurora aurora-3"></div>
-    <div class="grid-overlay"></div>
-    <div class="grain"></div>
-    <div class="vignette"></div>
+    <!-- Immersive background layers：独立裁切，避免 absolute 光斑撑出横向滚动 -->
+    <div class="bg-stack" aria-hidden="true">
+      <div class="bg-base"></div>
+      <div class="aurora aurora-1"></div>
+      <div class="aurora aurora-2"></div>
+      <div class="aurora aurora-3"></div>
+      <div class="grid-overlay"></div>
+      <div class="grain"></div>
+      <div class="vignette"></div>
+    </div>
 
     <!-- Content -->
-    <div class="relative z-10 min-h-screen flex flex-col items-center justify-center px-6 py-12">
-      <div class="w-full max-w-md">
+    <div class="auth-content relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-12">
+      <div class="w-full max-w-sm sm:max-w-md">
         <!-- Brand -->
-        <div class="flex flex-col items-center text-center mb-7 animate-fade-in">
+        <div class="flex flex-col items-center text-center mb-3 sm:mb-7 animate-fade-in">
           <div class="logo-badge">
-            <span class="font-display font-extrabold text-xl text-white">{{ siteInitial }}</span>
+            <span class="font-display font-extrabold text-base sm:text-xl text-white">{{ siteInitial }}</span>
           </div>
-          <h1 class="mt-4 font-display text-lg font-bold tracking-tight text-white/90">{{ authStore.siteTitle }}</h1>
+          <h1 class="mt-2 sm:mt-4 font-display text-sm sm:text-lg font-bold tracking-tight text-white/90">{{ authStore.siteTitle }}</h1>
         </div>
 
         <!-- Glass card -->
@@ -25,9 +27,9 @@
           <div class="card-glow"></div>
           <div class="auth-card">
             <div class="relative z-10">
-              <h2 class="font-display text-[1.75rem] leading-tight font-extrabold tracking-tight text-white">{{ title }}</h2>
-              <p v-if="subtitle" class="mt-2 text-sm text-white/50">{{ subtitle }}</p>
-              <div class="mt-7">
+              <h2 class="font-display text-xl sm:text-[1.75rem] leading-tight font-extrabold tracking-tight text-white">{{ title }}</h2>
+              <p v-if="subtitle" class="mt-1 sm:mt-2 text-xs sm:text-sm text-white/50 leading-snug">{{ subtitle }}</p>
+              <div class="mt-4 sm:mt-7">
                 <slot />
               </div>
             </div>
@@ -35,7 +37,7 @@
         </div>
 
         <!-- Footer -->
-        <div v-if="$slots.footer" class="mt-7 text-center text-sm text-white/50">
+        <div v-if="$slots.footer" class="mt-4 sm:mt-7 text-center text-xs sm:text-sm text-white/50">
           <slot name="footer" />
         </div>
       </div>
@@ -63,14 +65,26 @@ const siteInitial = computed(() => (authStore.siteTitle || 'S').charAt(0).toUppe
 .auth-root {
   position: relative;
   min-height: 100vh;
-  overflow: hidden;
+  min-height: 100dvh;
   background: #04100f;
   color: #fff;
 }
 
+.bg-stack {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.auth-content {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 /* base radial wash */
 .bg-base {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background:
     radial-gradient(125% 125% at 50% -10%, #0e2a27 0%, #071614 45%, #04100f 100%);
@@ -78,10 +92,14 @@ const siteInitial = computed(() => (authStore.siteTitle || 'S').charAt(0).toUppe
 
 /* drifting aurora orbs */
 .aurora {
-  position: fixed;
+  position: absolute;
   border-radius: 9999px;
-  filter: blur(90px);
   will-change: transform;
+}
+
+/* 大半径模糊只在桌面端保留；径向渐变本身已有软边，手机端去掉滤镜观感几乎无差。 */
+@media (min-width: 641px) {
+  .aurora { filter: blur(90px); }
 }
 .aurora-1 {
   width: 42rem;
@@ -122,7 +140,7 @@ const siteInitial = computed(() => (authStore.siteTitle || 'S').charAt(0).toUppe
 
 /* faint grid that fades toward the edges */
 .grid-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background-image:
     linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
@@ -134,7 +152,7 @@ const siteInitial = computed(() => (authStore.siteTitle || 'S').charAt(0).toUppe
 
 /* fine film grain */
 .grain {
-  position: fixed;
+  position: absolute;
   inset: 0;
   opacity: 0.16;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -142,7 +160,7 @@ const siteInitial = computed(() => (authStore.siteTitle || 'S').charAt(0).toUppe
 
 /* edge darkening */
 .vignette {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(125% 110% at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.55) 100%);
@@ -158,13 +176,17 @@ const siteInitial = computed(() => (authStore.siteTitle || 'S').charAt(0).toUppe
   z-index: 0;
   border-radius: 40px;
   background: radial-gradient(60% 55% at 50% 0%, rgba(20, 184, 166, 0.4), transparent 72%);
-  filter: blur(46px);
+  pointer-events: none;
+}
+
+@media (min-width: 641px) {
+  .card-glow { filter: blur(46px); }
 }
 .auth-card {
   position: relative;
   z-index: 1;
   border-radius: 26px;
-  padding: 2.25rem;
+  padding: 2rem;
   background: rgba(10, 23, 25, 0.55);
   backdrop-filter: blur(26px) saturate(140%);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
@@ -218,5 +240,46 @@ const siteInitial = computed(() => (authStore.siteTitle || 'S').charAt(0).toUppe
 @media (prefers-reduced-motion: reduce) {
   .aurora { animation: none; }
   .auth-card::before { animation: none; }
+}
+
+/* 手机端降噪：停无限动画、撤毛玻璃与大半径模糊，背景随文档定位；
+   内容区使用 dvh + 自身滚动，键盘弹出时表单仍可滚到提交按钮。 */
+@media (max-width: 640px) {
+  .auth-content {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    /* 垂直居中靠子元素的 auto 上下外边距实现，而不是 justify-content: center：
+       后者在内容超过一屏时会把顶部（logo）裁到可视区之外且滚不回去。
+       auto 外边距的语义是「有富余就平分、不够就变 0」，两种情况都正确。 */
+    justify-content: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 1rem;
+  }
+  .auth-content > .w-full {
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+  .aurora,
+  .auth-card::before {
+    animation: none;
+  }
+  .aurora { will-change: auto; }
+  .auth-card {
+    padding: 1rem;
+    border-radius: 16px;
+    background: rgba(10, 23, 25, 0.92);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .card-glow { inset: -16px 0; }
+  .grid-overlay,
+  .grain { display: none; }
+  .logo-badge {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.7rem;
+  }
 }
 </style>

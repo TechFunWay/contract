@@ -19,15 +19,19 @@ WORKDIR /app/server
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ ./
+# 输出必须避开 server/contract/ —— 那是业务源码目录。
+# 写 -o contract 时 Go 会把二进制落成 server/contract/server，
+# 后面 COPY /app/server/contract 拷到的是源码目录，镜像里就没有可执行文件，
+# 启动直接报 exec: "./contract": stat ./contract: no such file or directory。
 RUN CGO_ENABLED=1 GOOS=linux go build \
 	  -ldflags "-X smallgo/server/version.Version=${VERSION} -X smallgo/server/version.BuildTime=${BUILD_TIME} -X smallgo/server/version.GitCommit=${GIT_COMMIT} -X smallgo/server/version.AppName=contract" \
-	  -o contract .
+	  -o /app/contract .
 
 FROM alpine:3.20
 RUN apk add --no-cache ca-certificates tzdata
 RUN adduser -D -u 1000 appuser
 WORKDIR /app
-COPY --from=backend-builder /app/server/contract .
+COPY --from=backend-builder /app/contract ./contract
 COPY --from=frontend-builder /app/web/dist ./static/dist
 RUN mkdir -p /app/data && chown -R appuser:appuser /app
 USER appuser

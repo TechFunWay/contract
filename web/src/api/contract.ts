@@ -3,7 +3,32 @@ import request from './request'
 // 合同管家 API client：模板与合同。字段定义在模板/合同详情里是结构化数组，
 // 列表接口不携带正文大字段。
 
-export type FieldType = 'text' | 'textarea' | 'number' | 'date' | 'select'
+export type FieldType = 'text' | 'textarea' | 'number' | 'date' | 'select' | 'table'
+
+// 表格列的类型：index=序号（自动生成）、number=数字、text=文本、select=下拉
+export type TableColumnType = 'text' | 'number' | 'index' | 'select'
+
+// 表格列可从产品库自动带入的属性
+export type ProductSource = 'name' | 'spec' | 'manufacturer' | 'unit' | 'price' | 'remark'
+
+export interface TableColumn {
+  key: string
+  label: string
+  type: TableColumnType
+  width?: string
+  source?: ProductSource
+  formula?: string
+  options?: string[]
+}
+
+export interface TableOptions {
+  header_bg?: string
+  border_color?: string
+  show_total?: boolean
+  total_column?: string
+  total_label?: string
+  amount_upper?: boolean
+}
 
 export interface TemplateField {
   key: string
@@ -13,6 +38,22 @@ export interface TemplateField {
   placeholder?: string
   options?: string[]
   width?: 'full' | 'half'
+  // 仅 type=table 时有意义
+  columns?: TableColumn[]
+  table?: TableOptions
+}
+
+// 产品库条目：录表格时选一下即可按列的 source 自动带入
+export interface Product {
+  id: number
+  name: string
+  spec: string
+  manufacturer: string
+  unit: string
+  price: string
+  remark: string
+  created_at: string
+  updated_at: string
 }
 
 export interface TemplateSummary {
@@ -125,6 +166,41 @@ export function duplicateContract(id: number) {
   return request.post(`/api/contract/contracts/${id}/duplicate`)
 }
 
+// ---------- 产品库 ----------
+
+export function getProducts(params: { page?: number; pageSize?: number; keyword?: string } = {}) {
+  return request.get('/api/contract/products', { params })
+}
+
+export interface ProductPayload {
+  name: string
+  spec?: string
+  manufacturer?: string
+  unit?: string
+  price?: string
+  remark?: string
+}
+
+export function createProduct(payload: ProductPayload) {
+  return request.post('/api/contract/products', payload)
+}
+
+export function updateProduct(id: number | string, payload: ProductPayload) {
+  return request.put(`/api/contract/products/${id}`, payload)
+}
+
+export function deleteProduct(id: number) {
+  return request.delete(`/api/contract/products/${id}`)
+}
+
+// ---------- docx 模板导入 ----------
+
+export function importDocxTemplate(file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post('/api/contract/templates/import-docx', form)
+}
+
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
   draft: '草稿',
   active: '生效',
@@ -137,4 +213,5 @@ export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
   number: '数字',
   date: '日期',
   select: '下拉选择',
+  table: '表格',
 }

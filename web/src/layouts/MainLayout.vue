@@ -179,24 +179,24 @@
 
       <main class="flex-1 p-3 sm:p-6 xl:p-8 overflow-auto min-w-0">
         <!-- 新版本提示条（管理员，每个最新版本一次） -->
-        <div v-if="supportStore.updateBannerVisible" class="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-brand-500/30 bg-brand-500/10 px-4 py-3">
-          <span class="text-sm text-foreground">
-            🎉 发现新版本 <strong>{{ supportStore.updateInfo?.latest }}</strong>，当前版本 {{ supportStore.updateInfo?.current }}，建议升级以获得最新功能和修复。
-            <a :href="supportStore.updateInfo?.download_url" target="_blank" rel="noopener" class="ml-2 font-semibold text-brand-600 dark:text-brand-300 hover:underline">前往下载</a>
+        <div v-if="supportStore.updateBannerVisible" class="mb-2 sm:mb-3 flex items-center gap-2 rounded-lg sm:rounded-xl border border-brand-500/30 bg-brand-500/10 px-2.5 py-1.5 sm:px-3 sm:py-2">
+          <span class="min-w-0 flex-1 truncate text-[11px] sm:text-[13px] text-foreground">
+            🎉 发现新版本 <strong>{{ supportStore.updateInfo?.latest }}</strong>
+            <a :href="supportStore.updateInfo?.download_url" target="_blank" rel="noopener" class="ml-1.5 font-semibold text-brand-600 dark:text-brand-300 hover:underline">前往下载</a>
           </span>
-          <button class="text-muted-foreground hover:text-foreground text-lg leading-none px-1" title="关闭" @click="supportStore.dismissUpdateBanner()">×</button>
+          <button class="shrink-0 text-muted-foreground hover:text-foreground text-base leading-none px-0.5" title="关闭" @click="supportStore.dismissUpdateBanner()">×</button>
         </div>
 
-        <!-- 赞赏横幅（管理员，每个版本一次） -->
-        <div v-if="supportStore.bannerVisible" class="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3">
-          <span class="text-sm text-foreground">
-            ❤ 如果这个应用对你有帮助，欢迎 <button class="font-semibold text-brand-600 dark:text-brand-300 hover:underline" @click="supportStore.open()">请作者喝杯咖啡</button>（不赞赏不影响任何功能）。
+        <!-- 赞赏横幅（管理员，每个版本一次）：文案压成一行，手机端也不换行 -->
+        <div v-if="supportStore.bannerVisible" class="mb-2 sm:mb-3 flex items-center gap-2 rounded-lg sm:rounded-xl border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 sm:px-3 sm:py-2">
+          <span class="min-w-0 flex-1 truncate text-[11px] sm:text-[13px] text-foreground">
+            ❤ 用得顺手就 <button class="font-semibold text-brand-600 dark:text-brand-300 hover:underline" @click="supportStore.open()">请作者喝杯咖啡</button>
           </span>
-          <button class="text-muted-foreground hover:text-foreground text-lg leading-none px-1" title="关闭" @click="supportStore.dismissBanner()">×</button>
+          <button class="shrink-0 text-muted-foreground hover:text-foreground text-base leading-none px-0.5" title="关闭" @click="supportStore.dismissBanner()">×</button>
         </div>
 
         <RouterView v-slot="{ Component }">
-          <transition mode="out-in" enter-active-class="transition-all duration-300 ease-out" enter-from-class="opacity-0 translate-y-2" leave-active-class="transition-all duration-150" leave-to-class="opacity-0">
+          <transition mode="out-in" enter-active-class="transition-[opacity,transform] duration-150 ease-out" enter-from-class="opacity-0 translate-y-1.5" leave-active-class="transition-opacity duration-75" leave-to-class="opacity-0">
             <component :is="Component" />
           </transition>
         </RouterView>
@@ -276,6 +276,7 @@ const mainNav = [
 
 const businessNav = [
   { to: '/admin/contract-templates', label: '合同模板', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' },
+  { to: '/admin/contract-products', label: '产品库', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>' },
   { to: '/admin/contract-contracts', label: '我的合同', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>' },
 ]
 
@@ -291,6 +292,7 @@ const titleMap: Record<string, string> = {
   '/admin/profile': '个人资料',
   '/admin/settings': '偏好设置',
   '/admin/contract-templates': '合同模板',
+  '/admin/contract-products': '产品库',
   '/admin/contract-contracts': '我的合同',
   '/admin/users': '用户管理',
   '/admin/configs': '系统配置',
@@ -359,7 +361,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
 
 <style scoped>
 .nav-link {
-  @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200;
+  @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-[background-color,color] duration-200;
 }
 .nav-link-active {
   @apply bg-brand-gradient text-white shadow-glow;

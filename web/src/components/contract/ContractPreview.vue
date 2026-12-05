@@ -50,4 +50,17 @@ const html = computed(() => renderContent(props.content, props.fields, props.val
 .contract-preview :deep(th) {
   @apply border border-border px-3 py-2;
 }
+/* 表格字段渲染出的表格：表头底色与边框色由服务端/预览渲染写在行内 style 上，
+   这里只兜底字号与换行，避免长文本把列撑破。 */
+.contract-preview :deep(table.ct-table) {
+  @apply text-[13px] leading-relaxed;
+  table-layout: fixed;
+  word-break: break-word;
+}
+.contract-preview :deep(table.ct-table th) {
+  @apply font-semibold text-foreground;
+}
+.contract-preview :deep(table.ct-table tfoot td) {
+  @apply font-bold text-foreground;
+}
 </style>
