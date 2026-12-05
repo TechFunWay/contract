@@ -1,4 +1,19 @@
 #!/bin/bash
+# ---- 飞牛打包签名（统一口径，源自父仓库 fnos-signing/README.md）----
+# 有开发者证书 -> 签名打包；无证书 -> --nosign 打调试包(不能上架)；旧版 fnpack 无 cert 子命令 -> 原样构建。
+fnpack_build() {
+  if ! fnpack cert --help >/dev/null 2>&1; then
+    fnpack build
+    return
+  fi
+  if fnpack cert status 2>&1 | grep -qi 'not configured'; then
+    echo "⚠️  本机未导入飞牛开发者证书，改用 --nosign 打调试包（此包不能提交上架）" >&2
+    fnpack build --nosign
+  else
+    fnpack build
+  fi
+}
+
 set -e
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -50,6 +65,8 @@ VITE_FNOS_APP=true VITE_BASE_PATH="/app/${FNOS_PKG_NAME}/" npm --prefix web run 
 
 echo "Copying frontend..."
 rm -rf server/static/dist
+# 同 build-all.sh：server/static 在全新检出上并不存在（不入库），先建目录再拷。
+mkdir -p server/static
 cp -r web/dist server/static/dist
 
 BUILD_DIR="release/${VERSION}"
@@ -70,8 +87,9 @@ for ARCH in "amd64" "arm64"; do
     --platform "linux/${ARCH}" \
     -e "LDFLAGS=${LDFLAGS}" \
     -e "ARCH=${ARCH}" \
+    -e "APK_MIRROR=${APK_MIRROR:-}" \
     golang:1.26-alpine \
-    sh -c "sed -i 's#dl-cdn.alpinelinux.org/alpine#mirrors.aliyun.com/alpine#g' /etc/apk/repositories && apk add --no-cache gcc musl-dev && CGO_ENABLED=1 go build -ldflags \"$LDFLAGS -extldflags -static\" -o \"contract-linux-${ARCH}\" ."
+    sh -c 'if [ -n "$APK_MIRROR" ]; then sed -i "s#https://dl-cdn.alpinelinux.org/alpine#$APK_MIRROR#" /etc/apk/repositories; fi; apk add --no-cache gcc musl-dev && CGO_ENABLED=1 go build -ldflags "$LDFLAGS -extldflags -static" -o "contract-linux-${ARCH}" .'
 
   # Prepare build directory
   BUILD_PACK="${BUILD_DIR}/${APP_NAME}_${ARCH}"

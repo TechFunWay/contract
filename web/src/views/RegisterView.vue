@@ -1,25 +1,34 @@
 <template>
   <AuthShell :title="pageTitle" :subtitle="pageSubtitle">
     <!-- register disabled -->
-    <div v-if="disabled" class="flex flex-col items-center text-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-10">
-      <span class="w-12 h-12 rounded-full bg-amber-400/15 text-amber-300 flex items-center justify-center">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+    <div v-if="disabled" class="flex flex-col items-center text-center gap-2 sm:gap-3 rounded-xl sm:rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-6 sm:px-6 sm:py-10">
+      <span class="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-amber-400/15 text-amber-300 flex items-center justify-center">
+        <svg class="w-4 h-4 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
       </span>
-      <p class="text-sm text-white/70">注册功能已关闭，请联系管理员</p>
+      <p class="text-xs sm:text-sm text-white/70">注册功能已关闭，请联系管理员</p>
     </div>
 
-    <form v-else @submit.prevent="handleRegister" class="space-y-5">
-      <div v-if="isFnOSBinding && !authStore.setupRequired" class="rounded-2xl border border-brand-400/30 bg-brand-400/10 px-5 py-4 text-sm text-white/85">
+    <form v-else @submit.prevent="handleRegister" class="space-y-3 sm:space-y-5">
+      <div v-if="isFnOSBinding && !authStore.setupRequired" class="rounded-xl sm:rounded-2xl border border-brand-400/30 bg-brand-400/10 px-3 py-2.5 sm:px-5 sm:py-4 text-xs sm:text-sm leading-relaxed text-white/85">
         当前飞牛 NAS 用户 <span class="font-semibold text-brand-200">{{ fnosUsername || '已登录用户' }}</span> 尚未绑定应用账号。
         <template v-if="fnosMode === 'bind'">请输入当前使用的应用账号密码；绑定后会继续使用该账号中的数据与设置。</template>
         <template v-else>创建后将成为一个数据独立的新账号；如果已有应用数据，请改为绑定已有账号。</template>
       </div>
-      <div v-if="authStore.setupRequired" class="flex flex-col gap-2 rounded-2xl border border-brand-400/30 bg-brand-400/10 px-5 py-4 text-sm">
-        <div class="flex items-center gap-2 font-semibold text-brand-300">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <div v-if="authStore.setupRequired" class="flex flex-col gap-1.5">
+        <button type="button" @click="showFirstUseTip = !showFirstUseTip"
+          class="inline-flex items-center gap-1 self-start text-[11px] sm:text-xs font-medium text-brand-300/80 hover:text-brand-200 transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>首次使用说明</span>
+          <svg class="w-3 h-3 transition-transform" :class="showFirstUseTip ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div v-show="showFirstUseTip" class="flex flex-col gap-1.5 rounded-xl sm:rounded-2xl border border-brand-400/30 bg-brand-400/10 px-3 py-2.5 sm:px-5 sm:py-4 text-xs sm:text-sm">
+
+        <div class="flex items-center gap-1.5 font-semibold text-brand-300">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           首次使用：使用飞牛 NAS 创建管理员
         </div>
-        <p class="text-white/80">当前还没有任何用户。创建后该账号将自动成为管理员，并立即绑定当前飞牛 NAS 用户，之后可直接一键登录。</p>
+        <p class="text-white/80 leading-relaxed">当前还没有任何用户。创建后该账号将自动成为管理员，并立即绑定当前飞牛 NAS 用户，之后可直接一键登录。</p>
+              </div>
       </div>
 
       <AuthField v-model="username" label="用户名" autocomplete="username" required placeholder="请输入用户名" autofocus>
@@ -41,8 +50,8 @@
       </AuthField>
 
       <transition enter-active-class="transition duration-200" enter-from-class="opacity-0 -translate-y-1" leave-active-class="transition duration-150" leave-to-class="opacity-0">
-        <div v-if="errorMsg" class="flex items-center gap-2 text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.34 16a2 2 0 001.73 3z"/></svg>
+        <div v-if="errorMsg" class="flex items-center gap-1.5 text-xs sm:text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-lg sm:rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.34 16a2 2 0 001.73 3z"/></svg>
           {{ errorMsg }}
         </div>
       </transition>
@@ -62,7 +71,7 @@
         {{ fnosMode === 'register' ? '已有应用账号？验证并绑定' : '没有应用账号？创建并绑定' }}
       </button>
 
-      <button v-else-if="fnosEnabled" type="button" :disabled="loading" @click="handleFnOSAuthorize" class="w-full min-h-10 inline-flex items-center justify-center rounded-xl border border-white/15 bg-transparent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300/70 disabled:cursor-not-allowed disabled:opacity-60">
+      <button v-else-if="fnosEnabled" type="button" :disabled="loading" @click="handleFnOSAuthorize" class="w-full min-h-9 sm:min-h-10 inline-flex items-center justify-center rounded-lg sm:rounded-xl border border-white/15 bg-transparent px-3 py-2 sm:px-4 sm:py-3 text-[13px] sm:text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300/70 disabled:cursor-not-allowed disabled:opacity-60">
         使用飞牛 NAS 授权登录
       </button>
     </form>
@@ -76,6 +85,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
+const showFirstUseTip = ref(false)
 import { useRouter, useRoute } from 'vue-router'
 import { register, bindFnOSAccount } from '../api/auth'
 import { getPublicConfigs } from '../api/config'

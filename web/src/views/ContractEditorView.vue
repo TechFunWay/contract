@@ -17,7 +17,7 @@ import {
   type TemplateSummary,
 } from '../api/contract'
 import { amountToCnyUppercase } from '../utils/cny-money'
-import { appHref } from '../utils/app-url'
+import { openAppPage } from '../utils/app-url'
 
 const route = useRoute()
 const router = useRouter()
@@ -46,8 +46,25 @@ const creating = ref(false)
 
 const missingRequired = computed<TemplateField[]>(() => {
   if (!contract.value) return []
-  return contract.value.fields.filter((f) => f.required && !(values.value[f.key] || '').trim())
+  return contract.value.fields.filter((f) => f.required && !hasValue(f, values.value[f.key]))
 })
+
+// 表格字段的「填了」= 至少有一行且该行有内容（值是行数组的 JSON 字符串）；
+// 其余字段按非空判断。
+function hasValue(field: TemplateField, raw: string | undefined): boolean {
+  const text = (raw || '').trim()
+  if (!text) return false
+  if (field.type !== 'table') return true
+  try {
+    const rows = JSON.parse(text)
+    if (!Array.isArray(rows)) return false
+    return rows.some((row) =>
+      row && typeof row === 'object' && Object.values(row).some((v) => String(v ?? '').trim() !== ''),
+    )
+  } catch {
+    return false
+  }
+}
 
 async function loadContract(id: string) {
   loading.value = true
@@ -217,9 +234,12 @@ watch(values, () => {
 
 function print() {
   if (contract.value) {
-    // 打印页开新窗口必须带网关前缀（appHref），根绝对路径会逃出
+    // 打印页开新窗口必须带网关前缀（openAppPage/appHref），根绝对路径会逃出
     // /app/techfunway-contract 落到网关根上，被兜底转去飞牛相册。
-    window.open(appHref(`/print/contract/${contract.value.id}`), '_blank')
+    // 新窗口被内置浏览器/WebView 拦下时退回同标签打开（打印页自带「返回」）。
+    if (!openAppPage(`/print/contract/${contract.value.id}`)) {
+      router.push(`/print/contract/${contract.value.id}`)
+    }
   }
 }
 

@@ -2,7 +2,7 @@
 set -e
 
 # 全平台编译打包——产物格式对齐家族 release/<VERSION>/ 发行目录规范：
-#   techfunway-contract-<VERSION>-{linux,darwin}-{amd64,arm64}.tar.gz
+#   techfunway-contract-<VERSION>-{linux,macos}-{amd64,arm64}.tar.gz
 #   techfunway-contract-<VERSION>-windows-amd64.zip
 #   techfunway-contract_<VERSION>_{amd64,arm64}.fpk（由 build-fnpack.sh 产出）
 #   docker-compose.yml（镜像 tag 钉死为当前版本）/ docker-compose.latest.yml
@@ -23,6 +23,9 @@ cd web && npm ci && npm run build && cd ..
 
 echo "Copying frontend..."
 rm -rf server/static/dist
+# server/static 在全新检出上并不存在（整体不入库，只有构建会生成它），不先建
+# 目录 cp 会把整个发行链打断：目标父目录不存在时报「No such file directory」。
+mkdir -p server/static
 cp -r web/dist server/static/dist
 
 BUILD_DIR="release/${VERSION}"
@@ -39,7 +42,10 @@ PLATFORMS=(
 
 for PLATFORM in "${PLATFORMS[@]}"; do
   IFS="/" read -r GOOS GOARCH <<< "$PLATFORM"
-  OUTPUT_NAME="${PACKAGE_PREFIX}-${VERSION}-${GOOS}-${GOARCH}"
+  # 产物文件名里的系统名：Go 的 GOOS 叫 darwin，但用户只认 macos，
+  # 产物一律写成 macos（2026-12-02 用户定调，全部应用统一）。
+  LABEL="${GOOS/darwin/macos}"
+  OUTPUT_NAME="${PACKAGE_PREFIX}-${VERSION}-${LABEL}-${GOARCH}"
 
   echo "Building ${OUTPUT_NAME}..."
 
@@ -116,5 +122,11 @@ fi
 sed "s|techfunways/contract:latest|techfunways/contract:${VERSION}|" deploy/docker-compose.yml > "${BUILD_DIR}/docker-compose.yml"
 cp deploy/docker-compose.latest.yml "${BUILD_DIR}/docker-compose.latest.yml"
 echo "Copied docker-compose.yml and docker-compose.latest.yml"
+
+# 目录说明：告诉用户每个文件是什么、哪个能装飞牛（2026-12-02 实测有用户
+# 把 docker-multiarch.oci.tar 当飞牛安装包导入，报「格式错误」）。
+if [ -f "${ROOT_DIR}/scripts/RELEASE-README.txt" ]; then
+  cp "${ROOT_DIR}/scripts/RELEASE-README.txt" "${BUILD_DIR}/"
+fi
 
 echo "All builds completed in ${BUILD_DIR}/"

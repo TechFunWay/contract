@@ -47,7 +47,8 @@ var seedTemplateFields = []Field{
 	{Key: "sign_date_b", Label: "乙方签订日期", Type: "date", Width: "half"},
 }
 
-// ensureSeedTemplate 在用户没有任何模板时创建一份示例模板（每用户一次性）。
+// ensureSeedTemplate 在用户没有任何模板时创建两份示例模板（每用户一次性）：
+// 通用服务合同（讲字段占位符用法）与产品销售合同（讲表格字段与产品库用法）。
 // 并发下极小概率重复创建，无业务影响（多一份可删的示例）。
 func ensureSeedTemplate(db *gorm.DB, userID uint) error {
 	fieldsJSON, err := marshalFields(seedTemplateFields)
@@ -63,6 +64,22 @@ func ensureSeedTemplate(db *gorm.DB, userID uint) error {
 		Fields:      fieldsJSON,
 	}
 	if err := db.Create(&seed).Error; err != nil {
+		return err
+	}
+
+	salesFieldsJSON, err := marshalFields(salesTemplateFields)
+	if err != nil {
+		return err
+	}
+	sales := ContractTemplate{
+		UserID:      userID,
+		Name:        "产品销售合同（示例）",
+		Category:    "销售合同",
+		Description: "内置示例模板：卖方/买方信息 + 产品清单表格 + 付款交付条款。表格行可从产品库一键带入，合计金额自动求和并转大写。",
+		Content:     salesTemplateContent,
+		Fields:      salesFieldsJSON,
+	}
+	if err := db.Create(&sales).Error; err != nil {
 		return err
 	}
 	return nil

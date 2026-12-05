@@ -17,7 +17,6 @@ body {
   background-image:
     radial-gradient(at 0% 0%, rgb(var(--color-brand-500) / 0.08) 0px, transparent 50%),
     radial-gradient(at 100% 0%, rgb(var(--color-accent) / 0.06) 0px, transparent 50%);
-  background-attachment: fixed;
 }
 
 .dark body {
@@ -48,22 +47,31 @@ body {
     @apply bg-surface/90 dark:bg-surface/70 backdrop-blur-xl border border-border shadow-card;
   }
 
+  /* 弹窗容器（Modal / ConfirmDialog / QrcodeDialog 共用）。
+     暗色主题下 surface 与 background 的对比度只有 1.08，几乎同色，只有一层
+     shadow-xl 根本看不出边界。这里统一补一圈比 surface 亮一档的边框，
+     并加深外阴影，暗色下弹窗边缘才立得起来。 */
+  .dialog-panel {
+    @apply bg-surface text-foreground shadow-xl border border-border;
+    @apply dark:border-gray-600 dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06)];
+  }
+
   /* Primary brand button — `bg-brand-gradient` is already var-driven in
      tailwind.config so swapping the brand CSS variables reskins this. */
   .btn-brand {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold shadow-glow hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none transition-all;
+    @apply inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:gap-2 sm:px-4 sm:py-2.5 rounded-lg sm:rounded-xl bg-brand-gradient text-white text-[13px] sm:text-sm font-semibold shadow-glow hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none transition-[filter,transform,opacity] duration-150;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-foreground bg-surface/70 dark:bg-surface/5 border border-border hover:bg-surface dark:hover:bg-surface/10 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition-all;
+    @apply inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:gap-2 sm:px-4 sm:py-2.5 rounded-lg sm:rounded-xl text-[13px] sm:text-sm font-medium text-foreground bg-surface/70 dark:bg-surface/5 border border-border hover:bg-surface dark:hover:bg-surface/10 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition-[background-color,border-color,color,transform,opacity] duration-150;
   }
 
   .input-field {
-    @apply w-full px-4 py-2.5 rounded-xl border border-input bg-surface/80 dark:bg-surface/5 text-foreground placeholder-muted-foreground focus:ring-4 focus:ring-brand-500/15 focus:border-brand-500 outline-none transition-all;
+    @apply w-full px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-lg sm:rounded-xl border border-input bg-surface/80 dark:bg-surface/5 text-base leading-tight sm:text-sm sm:leading-normal text-foreground placeholder-muted-foreground focus:ring-4 focus:ring-brand-500/15 focus:border-brand-500 outline-none transition-[background-color,border-color,box-shadow] duration-150;
   }
 
   .badge {
-    @apply inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap;
+    @apply inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full whitespace-nowrap;
   }
 
   /* Page-level container — uses the full available width so authenticated
@@ -74,7 +82,7 @@ body {
 
   /* Premium gradient button with a light sweep on hover */
   .btn-premium {
-    @apply relative overflow-hidden w-full py-3 px-4 rounded-xl bg-brand-gradient text-white font-semibold shadow-glow active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none transition-all flex items-center justify-center gap-2;
+    @apply relative overflow-hidden w-full py-2 sm:py-3 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-brand-gradient text-white text-[13px] sm:text-base font-semibold shadow-glow active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none transition-[filter,transform,opacity] duration-150 flex items-center justify-center gap-2;
   }
   .btn-premium::after {
     content: '';

@@ -1,48 +1,47 @@
 <template>
   <div class="page-container animate-fade-in">
-    <!-- Hero -->
-    <div class="relative overflow-hidden rounded-2xl bg-brand-gradient p-8 sm:p-10 shadow-glow">
-      <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/10 blur-2xl"></div>
-      <div class="absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-black/10 blur-2xl"></div>
+    <!-- Hero：手机端紧凑，桌面端再放大 -->
+    <div class="relative overflow-hidden rounded-xl sm:rounded-2xl bg-brand-gradient px-4 py-4 sm:px-7 sm:py-6 shadow-glow">
+      <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-white/10 blur-2xl"></div>
+      <div class="absolute -bottom-20 -left-10 w-48 h-48 rounded-full bg-black/10 blur-2xl"></div>
       <div class="relative">
-        <p class="text-white/80 text-sm font-medium">{{ greeting }}，欢迎回来 👋</p>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-2">{{ authStore.user?.username || '用户' }}</h1>
-        <p class="text-white/80 mt-3 max-w-xl">{{ authStore.siteTitle }} —— 把常用合同沉淀为模板，填表即得，一键打印导出 PDF。</p>
-        <div class="flex flex-wrap gap-3 mt-6">
-          <RouterLink to="/admin/contract-templates" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-brand-700 text-sm font-semibold hover:bg-white/90 active:scale-[0.98] transition-all">
+        <p class="text-white/80 text-[11px] sm:text-sm font-medium">{{ greeting }}，欢迎回来 👋</p>
+        <h1 class="text-lg sm:text-2xl font-extrabold text-white mt-1">{{ authStore.user?.username || '用户' }}</h1>
+        <p class="text-white/80 text-[12px] sm:text-base mt-1.5 sm:mt-2 max-w-xl leading-relaxed">{{ authStore.siteTitle }} —— 把常用合同沉淀为模板，填表即得，一键打印导出 PDF。</p>
+        <div class="flex flex-wrap gap-2 sm:gap-3 mt-3 sm:mt-5">
+          <RouterLink to="/admin/contract-templates" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-lg sm:rounded-xl bg-white text-brand-700 text-[13px] sm:text-sm font-semibold hover:bg-white/90 active:scale-[0.98] transition-all">
             管理模板
           </RouterLink>
-          <RouterLink to="/admin/contract-contracts/new" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 text-white text-sm font-semibold backdrop-blur hover:bg-white/25 active:scale-[0.98] transition-all">
+          <RouterLink to="/admin/contract-contracts/new" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-lg sm:rounded-xl bg-white/15 text-white text-[13px] sm:text-sm font-semibold backdrop-blur hover:bg-white/25 active:scale-[0.98] transition-all">
             生成合同
           </RouterLink>
         </div>
       </div>
     </div>
 
-    <!-- Feature cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-      <div v-for="t in features" :key="t.name" class="surface rounded-2xl p-6 hover:-translate-y-0.5 transition-transform cursor-pointer" @click="t.to && router.push(t.to)">
-        <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-4" :class="t.bg">
-          <span v-html="t.icon" class="w-6 h-6 block" :class="t.fg"></span>
+    <!-- 功能卡：手机端一行信息压紧，桌面端恢复正常留白 -->
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4">
+      <div v-for="t in features" :key="t.name" class="surface rounded-xl sm:rounded-2xl p-2.5 sm:p-5 hover:-translate-y-0.5 transition-transform cursor-pointer" @click="t.to && router.push(t.to)">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center mb-2 sm:mb-3" :class="t.bg">
+          <span v-html="t.icon" class="w-4 h-4 sm:w-5 sm:h-5 block" :class="t.fg"></span>
         </div>
-        <div class="text-lg font-bold text-foreground">{{ t.name }}</div>
-        <div class="text-sm text-muted-foreground mt-1">{{ t.desc }}</div>
+        <div class="text-[13px] sm:text-base font-bold text-foreground">{{ t.name }}</div>
+        <div class="text-[11px] sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 leading-snug line-clamp-2">{{ t.desc }}</div>
       </div>
     </div>
 
-    <!-- Workflow -->
-    <div class="surface rounded-2xl p-6 sm:p-8">
-      <h3 class="text-lg font-bold text-foreground mb-5">使用流程</h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-8 gap-y-3">
-        <div v-for="(step, i) in steps" :key="step" class="flex items-center gap-3 text-sm text-foreground/80">
-          <span class="w-6 h-6 rounded-full bg-brand-gradient text-white text-xs font-bold flex items-center justify-center shrink-0">{{ i + 1 }}</span>
+    <!-- 使用流程：手机端两列紧凑，桌面端四列 -->
+    <div class="surface rounded-xl sm:rounded-2xl p-3 sm:p-6">
+      <h3 class="text-[13px] sm:text-base font-bold text-foreground mb-2 sm:mb-4">使用流程</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-1.5 sm:gap-y-3">
+        <div v-for="(step, i) in steps" :key="step" class="flex items-center gap-2 text-[11px] sm:text-sm text-foreground/80">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-brand-gradient text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shrink-0">{{ i + 1 }}</span>
           {{ step }}
         </div>
       </div>
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'

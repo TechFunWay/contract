@@ -58,7 +58,7 @@ type Contract struct {
 }
 
 func init() {
-	database.RegisterModels(&ContractTemplate{}, &Contract{})
+	database.RegisterModels(&ContractTemplate{}, &Contract{}, &Product{})
 
 	// 名下仍有模板或合同的用户不可删除，避免留下悬空的业务数据。
 	database.RegisterUserDeleteGuard(func(db *gorm.DB, userID uint) (bool, error) {
@@ -72,6 +72,9 @@ func init() {
 		return templates+contracts > 0, nil
 	})
 	database.RegisterUserDeleteCleanup(func(db *gorm.DB, userID uint) error {
+		if err := db.Where("user_id = ?", userID).Delete(&Product{}).Error; err != nil {
+			return err
+		}
 		if err := db.Where("user_id = ?", userID).Delete(&Contract{}).Error; err != nil {
 			return err
 		}
@@ -104,4 +107,13 @@ func setupRoutes(api *gin.RouterGroup, db *gorm.DB) {
 	api.PUT("/contract/contracts/:id", handleUpdateContract(db))
 	api.DELETE("/contract/contracts/:id", handleDeleteContract(db))
 	api.POST("/contract/contracts/:id/duplicate", handleDuplicateContract(db))
+
+	// 产品库：常用产品信息存一次，录表格时自动带入。
+	api.GET("/contract/products", handleListProducts(db))
+	api.POST("/contract/products", handleCreateProduct(db))
+	api.PUT("/contract/products/:id", handleUpdateProduct(db))
+	api.DELETE("/contract/products/:id", handleDeleteProduct(db))
+
+	// docx 模板导入：把 Word 销售合同解析成可编辑的正文。
+	api.POST("/contract/templates/import-docx", handleImportDocx())
 }

@@ -1,7 +1,7 @@
 <template>
   <AuthShell title="登录" :subtitle="fnosBindingRequired ? '登录已有应用账号并绑定当前飞牛 NAS 用户' : '输入账号信息以访问控制台'">
-    <form @submit.prevent="handleLogin" class="space-y-5">
-      <div v-if="fnosBindingRequired" class="rounded-2xl border border-brand-400/30 bg-brand-400/10 px-5 py-4 text-sm leading-6 text-white/85">
+    <form @submit.prevent="handleLogin" class="space-y-3 sm:space-y-5">
+      <div v-if="fnosBindingRequired" class="rounded-xl sm:rounded-2xl border border-brand-400/30 bg-brand-400/10 px-3 py-2.5 sm:px-5 sm:py-4 text-xs sm:text-sm leading-relaxed sm:leading-6 text-white/85">
         当前飞牛 NAS 用户 <span class="font-semibold text-brand-200">{{ fnosUsername || '已登录用户' }}</span> 尚未绑定。
         系统中已有应用账号，请登录现有账号；验证成功后会自动完成绑定，并继续使用原账号中的数据与设置。
       </div>
@@ -22,7 +22,7 @@
       </AuthField>
 
       <transition enter-active-class="transition duration-200" enter-from-class="opacity-0 -translate-y-1" leave-active-class="transition duration-150" leave-to-class="opacity-0">
-        <div v-if="errorMsg" class="flex items-center gap-2 text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
+        <div v-if="errorMsg" class="flex items-center gap-1.5 text-xs sm:text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-lg sm:rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-2.5">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.34 16a2 2 0 001.73 3z"/></svg>
           {{ errorMsg }}
         </div>
@@ -33,7 +33,7 @@
         {{ loading ? (fnosBindingRequired ? '登录并绑定中...' : '登录中...') : (fnosBindingRequired ? '登录并绑定' : '登录') }}
       </button>
 
-      <button v-if="authStore.fnosApp" type="button" :disabled="loading" @click="handleFnOSLogin" class="w-full min-h-12 inline-flex items-center justify-center rounded-xl border border-white/15 bg-transparent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300/70 disabled:cursor-not-allowed disabled:opacity-60">
+      <button v-if="authStore.fnosApp" type="button" :disabled="loading" @click="handleFnOSLogin" class="w-full min-h-9 sm:min-h-12 inline-flex items-center justify-center rounded-lg sm:rounded-xl border border-white/15 bg-transparent px-3 py-2 sm:px-4 sm:py-3 text-[13px] sm:text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300/70 disabled:cursor-not-allowed disabled:opacity-60">
         {{ loading ? '正在获取飞牛账号…' : '使用飞牛 NAS 登录' }}
       </button>
     </form>
@@ -41,24 +41,24 @@
     <Teleport to="body">
       <transition enter-active-class="transition duration-200" enter-from-class="opacity-0" leave-active-class="transition duration-150" leave-to-class="opacity-0">
         <div v-if="showFnOSConfirm" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 px-4 backdrop-blur-sm" @click.self="closeFnOSConfirm">
-          <section role="dialog" aria-modal="true" aria-labelledby="fnos-confirm-title" class="w-full max-w-md rounded-3xl border border-white/15 bg-[#0f1a1c] p-6 text-white shadow-2xl sm:p-8">
-            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-gradient text-2xl font-bold shadow-lg shadow-brand-500/25">
+          <section role="dialog" aria-modal="true" aria-labelledby="fnos-confirm-title" class="w-full max-w-xs sm:max-w-md rounded-2xl sm:rounded-3xl border border-white/15 bg-[#0f1a1c] p-4 text-white shadow-2xl sm:p-8">
+            <div class="mx-auto flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-xl sm:rounded-2xl bg-brand-gradient text-xl sm:text-2xl font-bold shadow-lg shadow-brand-500/25">
               {{ fnosConfirmUsername.slice(0, 1) || '飞' }}
             </div>
-            <h2 id="fnos-confirm-title" class="mt-5 text-center text-2xl font-bold">确认使用飞牛 NAS 登录</h2>
-            <p class="mt-2 text-center text-sm leading-6 text-white/65">合同管家正在请求使用下面的飞牛 NAS 账号登录</p>
-            <div class="mt-6 flex items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-4">
-              <span class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-400/25 font-semibold text-brand-100">{{ fnosConfirmUsername.slice(0, 1) || '飞' }}</span>
-              <span class="font-semibold">{{ fnosConfirmUsername || '当前飞牛 NAS 用户' }}</span>
+            <h2 id="fnos-confirm-title" class="mt-3 sm:mt-5 text-center text-base sm:text-2xl font-bold">确认使用飞牛 NAS 登录</h2>
+            <p class="mt-1 sm:mt-2 text-center text-xs sm:text-sm leading-snug sm:leading-6 text-white/65">合同管家正在请求使用下面的飞牛 NAS 账号登录</p>
+            <div class="mt-3 sm:mt-6 flex items-center justify-center gap-2 sm:gap-3 rounded-xl sm:rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5 sm:px-4 sm:py-4">
+              <span class="flex h-7 w-7 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-brand-400/25 text-xs sm:text-base font-semibold text-brand-100">{{ fnosConfirmUsername.slice(0, 1) || '飞' }}</span>
+              <span class="text-sm sm:text-base font-semibold">{{ fnosConfirmUsername || '当前飞牛 NAS 用户' }}</span>
             </div>
-            <button type="button" :disabled="loading" @click="confirmFnOSLogin" class="btn-premium mt-6">
+            <button type="button" :disabled="loading" @click="confirmFnOSLogin" class="btn-premium mt-3 sm:mt-6">
               {{ loading ? '正在登录…' : '确认登录' }}
             </button>
-            <button v-if="!isMobileClient" type="button" :disabled="loading" @click="switchFnOSAccount" class="mt-3 w-full rounded-xl px-4 py-3 text-sm font-semibold text-brand-200 transition-colors hover:bg-white/[0.06] hover:text-brand-100 disabled:opacity-60">
+            <button v-if="!isMobileClient" type="button" :disabled="loading" @click="switchFnOSAccount" class="mt-2 sm:mt-3 w-full rounded-lg sm:rounded-xl px-3 py-2 sm:px-4 sm:py-3 text-[13px] sm:text-sm font-semibold text-brand-200 transition-colors hover:bg-white/[0.06] hover:text-brand-100 disabled:opacity-60">
               使用其他飞牛账号
             </button>
-            <p v-if="isMobileClient" class="mt-3 text-center text-xs leading-5 text-white/45">如需更换飞牛账号，请在飞牛 App 中切换后重新打开本应用。</p>
-            <button type="button" :disabled="loading" @click="closeFnOSConfirm" class="mt-1 w-full rounded-xl px-4 py-2 text-sm text-white/55 transition-colors hover:text-white/80 disabled:opacity-60">取消</button>
+            <p v-if="isMobileClient" class="mt-2 sm:mt-3 text-center text-[11px] sm:text-xs leading-5 text-white/45">如需更换飞牛账号，请在飞牛 App 中切换后重新打开本应用。</p>
+            <button type="button" :disabled="loading" @click="closeFnOSConfirm" class="mt-0.5 sm:mt-1 w-full rounded-lg sm:rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm text-white/55 transition-colors hover:text-white/80 disabled:opacity-60">取消</button>
           </section>
         </div>
       </transition>
