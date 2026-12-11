@@ -125,6 +125,15 @@ func handleCreateContract(db *gorm.DB) gin.HandlerFunc {
 		}
 
 		values := cleanValues(req.Values)
+		// 默认文本：字段配了默认值且本次未填时，生成合自动带入，填写页可再手改。
+		for _, f := range fields {
+			if f.Type == "table" || strings.TrimSpace(f.DefaultValue) == "" {
+				continue
+			}
+			if strings.TrimSpace(values[f.Key]) == "" {
+				values[f.Key] = f.DefaultValue
+			}
+		}
 		if contract.Values, err = marshalValues(values); err != nil {
 			response.ErrorInternal(c, "创建合同失败")
 			return

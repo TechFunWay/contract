@@ -190,7 +190,7 @@
         <!-- 赞赏横幅（管理员，每个版本一次）：文案压成一行，手机端也不换行 -->
         <div v-if="supportStore.bannerVisible" class="mb-2 sm:mb-3 flex items-center gap-2 rounded-lg sm:rounded-xl border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 sm:px-3 sm:py-2">
           <span class="min-w-0 flex-1 truncate text-[11px] sm:text-[13px] text-foreground">
-            ❤ 用得顺手就 <button class="font-semibold text-brand-600 dark:text-brand-300 hover:underline" @click="supportStore.open()">请作者喝杯咖啡</button>
+            ❤ <button class="font-semibold text-brand-600 dark:text-brand-300 hover:underline" @click="supportStore.open()">支持作者</button><span class="hidden sm:inline">（不支持也不影响使用）</span><span class="sm:hidden">，不支持也不影响使用</span>。
           </span>
           <button class="shrink-0 text-muted-foreground hover:text-foreground text-base leading-none px-0.5" title="关闭" @click="supportStore.dismissBanner()">×</button>
         </div>
@@ -277,6 +277,7 @@ const mainNav = [
 const businessNav = [
   { to: '/admin/contract-templates', label: '合同模板', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' },
   { to: '/admin/contract-products', label: '产品库', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>' },
+  { to: '/admin/contract-customers', label: '客户档案', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-3.13a4 4 0 100-8 4 4 0 000 8zm6-4a2.5 2.5 0 110-5"/></svg>' },
   { to: '/admin/contract-contracts', label: '我的合同', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>' },
 ]
 
@@ -293,6 +294,7 @@ const titleMap: Record<string, string> = {
   '/admin/settings': '偏好设置',
   '/admin/contract-templates': '合同模板',
   '/admin/contract-products': '产品库',
+  '/admin/contract-customers': '客户档案',
   '/admin/contract-contracts': '我的合同',
   '/admin/users': '用户管理',
   '/admin/configs': '系统配置',

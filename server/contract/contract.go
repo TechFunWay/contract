@@ -58,7 +58,7 @@ type Contract struct {
 }
 
 func init() {
-	database.RegisterModels(&ContractTemplate{}, &Contract{}, &Product{})
+	database.RegisterModels(&ContractTemplate{}, &Contract{}, &Product{}, &Customer{})
 
 	// 名下仍有模板或合同的用户不可删除，避免留下悬空的业务数据。
 	database.RegisterUserDeleteGuard(func(db *gorm.DB, userID uint) (bool, error) {
@@ -113,6 +113,12 @@ func setupRoutes(api *gin.RouterGroup, db *gorm.DB) {
 	api.POST("/contract/products", handleCreateProduct(db))
 	api.PUT("/contract/products/:id", handleUpdateProduct(db))
 	api.DELETE("/contract/products/:id", handleDeleteProduct(db))
+
+	// 客户档案：买卖双方公司信息存一次，填写合同时模糊查询一键带入。
+	api.GET("/contract/customers", handleListCustomers(db))
+	api.POST("/contract/customers", handleCreateCustomer(db))
+	api.PUT("/contract/customers/:id", handleUpdateCustomer(db))
+	api.DELETE("/contract/customers/:id", handleDeleteCustomer(db))
 
 	// docx 模板导入：把 Word 销售合同解析成可编辑的正文。
 	api.POST("/contract/templates/import-docx", handleImportDocx())

@@ -27,7 +27,7 @@ func newTestAPI(t *testing.T) (*gin.Engine, *gorm.DB) {
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
-	if err := db.AutoMigrate(&ContractTemplate{}, &Contract{}, &database.AuditLog{}); err != nil {
+	if err := db.AutoMigrate(&ContractTemplate{}, &Contract{}, &Product{}, &Customer{}, &database.AuditLog{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 
@@ -172,6 +172,8 @@ func TestRenderContent(t *testing.T) {
 func TestSanitizeHTML(t *testing.T) {
 	src := `<p onclick="evil()">ok</p><script>alert(1)</script>` +
 		`<p style="text-align:center;position:fixed;color:red">样式</p>` +
+		`<p style="font-size:9pt;line-height:18pt;margin:0">排版还原</p>` +
+		`<p style="font-size:expression(alert(1))">坏样式</p>` +
 		`<a href="javascript:x()">坏链接</a><a href="https://ok.example/x">好链接</a>` +
 		`<span class="ct-field" data-field="party_a" contenteditable="false">【甲方】</span>` +
 		`<font size="5">降级</font>`
@@ -191,6 +193,13 @@ func TestSanitizeHTML(t *testing.T) {
 	}
 	if !strings.Contains(out, "text-align") || !strings.Contains(out, "color") {
 		t.Errorf("whitelisted style props lost: %s", out)
+	}
+	// 字号/行距/边距是 docx 导入还原原版排版的必需项（issue#1 打印页数）
+	if !strings.Contains(out, "font-size: 9pt") || !strings.Contains(out, "line-height: 18pt") || !strings.Contains(out, "margin: 0") {
+		t.Errorf("font-size/line-height/margin lost: %s", out)
+	}
+	if strings.Contains(out, "expression") {
+		t.Errorf("dangerous style value kept: %s", out)
 	}
 	if strings.Contains(out, "javascript") {
 		t.Errorf("javascript: href kept: %s", out)
@@ -328,5 +337,92 @@ func TestContractLifecycleAndSnapshot(t *testing.T) {
 	w, _ = doJSON(t, r, http.MethodDelete, fmt.Sprintf("/api/contract/contracts/%d", contractID), 1, nil)
 	if w.Code != http.StatusOK {
 		t.Errorf("delete: %d", w.Code)
+	}
+}
+
+
+// 默认文本：字段配了默认值，生成合同时自动带入；显式填写的值优先（issue#1 优化建议）。
+func TestContractDefaultValuePrefill(t *testing.T) {
+	r, _ := newTestAPI(t)
+	w, parsed := doJSON(t, r, http.MethodPost, "/api/contract/templates", 1, gin.H{
+		"name":    "保修合同",
+		"content": `<p>保修 <span class="ct-field" data-field="warranty" contenteditable="false">【保修期】</span>。</p>`,
+		"fields": []gin.H{
+			{"key": "warranty", "label": "保修期", "type": "text", "default_value": "五年"},
+		},
+	})
+	if w.Code != http.StatusOK {
+		t.Fatalf("create template: %d %s", w.Code, w.Body.String())
+	}
+	tid := int(dataMap(t, parsed)["id"].(float64))
+
+	// 未填值 → 带入默认文本
+	w, parsed = doJSON(t, r, http.MethodPost, "/api/contract/contracts", 1, gin.H{"template_id": tid})
+	if w.Code != http.StatusOK {
+		t.Fatalf("create contract: %d %s", w.Code, w.Body.String())
+	}
+	rendered, _ := dataMap(t, parsed)["rendered"].(string)
+	if !strings.Contains(rendered, "五年") {
+		t.Errorf("default value not prefilled: %s", rendered)
+	}
+
+	// 显式值覆盖默认值
+	w, parsed = doJSON(t, r, http.MethodPost, "/api/contract/contracts", 1, gin.H{
+		"template_id": tid,
+		"values":      gin.H{"warranty": "三年"},
+	})
+	if w.Code != http.StatusOK {
+		t.Fatalf("create contract with value: %d %s", w.Code, w.Body.String())
+	}
+	rendered, _ = dataMap(t, parsed)["rendered"].(string)
+	if !strings.Contains(rendered, "三年") || strings.Contains(rendered, "五年") {
+		t.Errorf("explicit value should override default: %s", rendered)
+	}
+}
+
+// 客户档案：模糊查询命中与按用户隔离（issue#1 优化建议）。
+func TestCustomerCRUDAndSearch(t *testing.T) {
+	r, _ := newTestAPI(t)
+	w, parsed := doJSON(t, r, http.MethodPost, "/api/contract/customers", 1, gin.H{
+		"name": "某某科技有限公司", "contact": "张三", "phone": "13800000000",
+		"address": "某市某区示例路 1 号", "tax_no": "91000000000000000X",
+	})
+	if w.Code != http.StatusOK {
+		t.Fatalf("create customer: %d %s", w.Code, w.Body.String())
+	}
+	cid := int(dataMap(t, parsed)["id"].(float64))
+
+	// 按联系人模糊查询命中
+	w, parsed = doJSON(t, r, http.MethodGet, "/api/contract/customers?keyword=%E5%BC%A0%E4%B8%89", 1, nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("search customer: %d %s", w.Code, w.Body.String())
+	}
+	items, _ := parsed["data"].(map[string]interface{})["items"].([]interface{})
+	if len(items) != 1 {
+		t.Errorf("fuzzy search hit = %d, want 1", len(items))
+	}
+
+	// 无命中
+	w, parsed = doJSON(t, r, http.MethodGet, "/api/contract/customers?keyword=%E4%B8%8D%E5%AD%98%E5%9C%A8", 1, nil)
+	items, _ = parsed["data"].(map[string]interface{})["items"].([]interface{})
+	if len(items) != 0 {
+		t.Errorf("no-hit search = %d, want 0", len(items))
+	}
+
+	// 其他用户看不到（数据隔离）
+	w, parsed = doJSON(t, r, http.MethodGet, "/api/contract/customers", 2, nil)
+	items, _ = parsed["data"].(map[string]interface{})["items"].([]interface{})
+	if len(items) != 0 {
+		t.Errorf("cross-user list = %d, want 0", len(items))
+	}
+
+	// 编辑与删除
+	w, _ = doJSON(t, r, http.MethodPut, fmt.Sprintf("/api/contract/customers/%d", cid), 1, gin.H{"name": "改名后的公司"})
+	if w.Code != http.StatusOK {
+		t.Fatalf("update customer: %d %s", w.Code, w.Body.String())
+	}
+	w, _ = doJSON(t, r, http.MethodDelete, fmt.Sprintf("/api/contract/customers/%d", cid), 1, nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("delete customer: %d %s", w.Code, w.Body.String())
 	}
 }

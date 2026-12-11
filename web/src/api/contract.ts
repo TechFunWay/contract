@@ -36,6 +36,10 @@ export interface TemplateField {
   type: FieldType
   required: boolean
   placeholder?: string
+  /** 默认文本：生成合同时自动带入，填写页可再改（与后端 default_value 对齐） */
+  default_value?: string
+  /** 客户档案带入映射（name/address/...）：填写页该字段旁出「选客户」 */
+  customer?: string
   options?: string[]
   width?: 'full' | 'half'
   // 仅 type=table 时有意义
@@ -191,6 +195,51 @@ export function updateProduct(id: number | string, payload: ProductPayload) {
 
 export function deleteProduct(id: number) {
   return request.delete(`/api/contract/products/${id}`)
+}
+
+// ---------- 客户档案（买卖双方公司信息，填写合同时一键带入） ----------
+
+export interface Customer {
+  id: number
+  name: string
+  address: string
+  legal_person: string
+  contact: string
+  phone: string
+  tax_no: string
+  bank_account: string
+  bank: string
+  remark: string
+  created_at: string
+  updated_at: string
+}
+
+export interface CustomerPayload {
+  name: string
+  address?: string
+  legal_person?: string
+  contact?: string
+  phone?: string
+  tax_no?: string
+  bank_account?: string
+  bank?: string
+  remark?: string
+}
+
+export function getCustomers(params: { page?: number; pageSize?: number; keyword?: string } = {}) {
+  return request.get('/api/contract/customers', { params })
+}
+
+export function createCustomer(payload: CustomerPayload) {
+  return request.post('/api/contract/customers', payload)
+}
+
+export function updateCustomer(id: number | string, payload: CustomerPayload) {
+  return request.put(`/api/contract/customers/${id}`, payload)
+}
+
+export function deleteCustomer(id: number) {
+  return request.delete(`/api/contract/customers/${id}`)
 }
 
 // ---------- docx 模板导入 ----------

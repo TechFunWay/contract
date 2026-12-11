@@ -14,6 +14,8 @@ type Field struct {
 	Type        string   `json:"type"`
 	Required    bool     `json:"required"`
 	Placeholder string   `json:"placeholder,omitempty"`
+	// DefaultValue 默认文本：生成合同时自动带入（可再手改）。
+	DefaultValue string  `json:"default_value,omitempty"`
 	Options     []string `json:"options,omitempty"`
 	Width       string   `json:"width,omitempty"`
 
@@ -22,6 +24,9 @@ type Field struct {
 	// Table 定义表格外观（表头底色、边框色）与合计行。
 	Columns []Column      `json:"columns,omitempty"`
 	Table   *TableOptions `json:"table,omitempty"`
+	// Customer 客户档案带入映射：填写页该字段旁出「选客户」按钮，
+	// 选中客户后按此属性（name/address/...）一键带入值。
+	Customer string `json:"customer,omitempty"`
 }
 
 // Column 表格的一列定义。
@@ -141,13 +146,15 @@ func normalizeFields(fields []Field) ([]Field, error) {
 		}
 
 		field := Field{
-			Key:         key,
-			Label:       label,
-			Type:        typ,
-			Required:    f.Required,
-			Placeholder: strings.TrimSpace(f.Placeholder),
-			Options:     options,
-			Width:       width,
+			Key:          key,
+			Label:        label,
+			Type:         typ,
+			Required:     f.Required,
+			Placeholder:  strings.TrimSpace(f.Placeholder),
+			DefaultValue: strings.TrimSpace(f.DefaultValue),
+			Customer:     customerAttr(f.Customer),
+			Options:      options,
+			Width:        width,
 		}
 
 		if typ == "table" {
@@ -162,6 +169,17 @@ func normalizeFields(fields []Field) ([]Field, error) {
 		normalized = append(normalized, field)
 	}
 	return normalized, nil
+}
+
+// customerAttr 校验客户档案带入映射：只认已知属性，脏值直接丢弃。
+func customerAttr(v string) string {
+	v = strings.TrimSpace(v)
+	switch v {
+	case "", "name", "address", "legal_person", "contact", "phone", "tax_no", "bank_account", "bank":
+		return v
+	default:
+		return ""
+	}
 }
 
 // normalizeTable 规范化表格列定义与表格外观。

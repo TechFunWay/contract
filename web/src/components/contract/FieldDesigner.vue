@@ -229,13 +229,42 @@
           </div>
         </div>
       </div>
-      <div v-else>
+      <div v-else class="space-y-1.5">
         <input
           :value="field.placeholder"
           class="input-field !px-2.5 !py-1.5 text-sm"
           placeholder="填写提示（可留空）"
           @input="update(index, { placeholder: ($event.target as HTMLInputElement).value })"
         />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <label class="block">
+            <span class="block text-[11px] text-muted-foreground mb-1">默认文本（生成合同时带入，可改）</span>
+            <input
+              :value="field.default_value"
+              class="input-field !px-2.5 !py-1.5 text-sm"
+              placeholder="留空 = 无默认值"
+              @input="update(index, { default_value: ($event.target as HTMLInputElement).value })"
+            />
+          </label>
+          <label v-if="field.type === 'text' || field.type === 'textarea'" class="block">
+            <span class="block text-[11px] text-muted-foreground mb-1">客户档案带入（填写页出「选客户」）</span>
+            <select
+              :value="field.customer || ''"
+              class="input-field !px-2.5 !py-1.5 text-sm"
+              @change="update(index, { customer: ($event.target as HTMLSelectElement).value })"
+            >
+              <option value="">不带入</option>
+              <option value="name">公司名称</option>
+              <option value="address">地址</option>
+              <option value="legal_person">法人名称</option>
+              <option value="contact">联系人</option>
+              <option value="phone">联系方式</option>
+              <option value="tax_no">机构代码（税号）</option>
+              <option value="bank_account">对公账户</option>
+              <option value="bank">开户行</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       <div class="flex items-center justify-between">
@@ -243,7 +272,8 @@
           <input type="checkbox" :checked="field.required" class="accent-brand-500" @change="update(index, { required: ($event.target as HTMLInputElement).checked })" />
           必填
         </label>
-        <button type="button" class="text-xs font-semibold text-brand-600 dark:text-brand-300 hover:underline" @click="$emit('insert', field)">
+        <!-- mousedown.prevent：点按钮不抢编辑器焦点，否则表格单元格里的光标会丢（issue#1） -->
+        <button type="button" class="text-xs font-semibold text-brand-600 dark:text-brand-300 hover:underline" @mousedown.prevent @click="$emit('insert', field)">
           插入正文
         </button>
       </div>
