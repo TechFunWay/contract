@@ -8,9 +8,8 @@
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <!-- 主弹窗：精简为一屏展示（mobile-ui 规范 2026-10-01）；
-           卡片带 backdrop-blur，会成为内部 fixed 元素的包含块，
-           金额弹窗必须放在卡片之外（见下方独立浮层）。 -->
+      <!-- 主弹窗：一屏展示（mobile-ui 规范 2026-12-09 rental 基准）；
+           卡片带 backdrop-blur 会成为内部 fixed 元素的包含块，金额弹窗放在卡片之外。 -->
       <div v-if="support.show" class="fixed inset-0 z-[70] overflow-hidden overscroll-contain bg-black/50 backdrop-blur-sm" @click="support.dismiss()">
         <div class="flex min-h-full items-center justify-center p-4">
           <div class="relative surface rounded-2xl shadow-card w-full max-w-[320px] text-center overflow-hidden" @click.stop>
@@ -22,42 +21,47 @@
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
 
-            <div class="px-5 pt-5 pb-4">
-              <div class="w-11 h-11 mx-auto mb-2 rounded-xl bg-brand-gradient flex items-center justify-center shadow-glow">
-                <span class="text-xl">☕</span>
+            <div class="px-4 pt-4 pb-3">
+              <div class="w-10 h-10 mx-auto mb-1.5 rounded-xl bg-brand-gradient flex items-center justify-center shadow-glow">
+                <span class="text-lg">❤</span>
               </div>
-              <h3 class="text-base font-bold text-foreground mb-1.5">请作者喝杯咖啡</h3>
+              <h3 class="text-[15px] font-bold text-foreground mb-1">你觉得它值多少？</h3>
 
-              <p class="text-xs text-muted-foreground leading-relaxed mb-3">
-                应用免费无广告、数据保存在本机。若对你有帮助，欢迎赞赏——<strong class="text-foreground">金额随意，1 元也是心意</strong>。
+              <p class="whitespace-nowrap text-[10px] leading-4 text-muted-foreground mb-2">
+                按你认可的价值支持，<strong class="text-foreground">不支持也不影响使用，全凭自愿</strong>。
               </p>
 
-              <div class="flex justify-center my-2">
+              <div class="flex justify-center my-1.5">
                 <div>
+                  <!-- 完整微信支付画面原图（不裁剪），200px 宽展示，点按放大 -->
                   <img
                     :src="donateQr"
                     alt="微信赞赏码"
                     width="352"
                     height="480"
                     decoding="async"
-                    class="mx-auto w-[150px] h-auto max-w-full object-contain rounded-lg border border-border bg-white p-1 shadow-card"
+                    class="w-[200px] h-auto rounded-lg border border-border bg-white p-1.5 shadow-card cursor-zoom-in"
+                    @click="qrZoom = true"
                   />
-                  <span class="block mt-1 text-[11px] text-muted-foreground">微信扫码赞赏</span>
+                  <span class="block mt-0.5 text-[10px] text-muted-foreground">微信扫码赞赏 · 点按放大</span>
                 </div>
               </div>
 
+              <p class="whitespace-nowrap text-[9px] leading-3 text-muted-foreground/80 mt-1.5">
+                已支付可点「已支持」发送一次匿名计数（与支付记录无关）
+              </p>
               <p v-if="support.errorText" class="text-xs text-destructive mt-1.5">{{ support.errorText }}</p>
 
-              <div class="flex justify-center gap-2.5 mt-3.5">
+              <div class="flex justify-center gap-2.5 mt-3">
                 <button
-                  class="flex-1 px-3 py-2 rounded-lg text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors"
+                  class="flex-1 px-3 py-1.5 rounded-lg text-[13px] font-semibold text-muted-foreground hover:bg-muted transition-colors"
                   :disabled="support.sending"
                   @click="support.dismiss()"
                 >
                   暂不支持
                 </button>
                 <button
-                  class="flex-1 px-3 py-2 rounded-lg text-sm font-semibold bg-brand-gradient text-white shadow-glow hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  class="flex-1 px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-brand-gradient text-white shadow-glow hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-1.5"
                   :disabled="support.sending"
                   @click="openAmount"
                 >
@@ -71,9 +75,7 @@
       </div>
     </Transition>
 
-    <!-- 金额输入弹窗（点击「已支持」后出现）。
-         独立于主弹窗、直接挂到 body：卡片上的 backdrop-blur 会让内部
-         fixed 元素相对卡片定位，嵌在卡片里会导致弹窗错位。 -->
+    <!-- 金额输入弹窗（点击「已支持」后出现）：独立挂 body，避开卡片 backdrop-blur 的包含块 -->
     <div v-if="amountDialog" class="fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-black/50 backdrop-blur-sm" @click="closeAmount">
       <div class="flex min-h-full items-center justify-center p-4">
         <div class="relative surface rounded-2xl shadow-card w-full max-w-[300px] p-4 text-center" @click.stop>
@@ -81,7 +83,8 @@
           <p class="mt-1 text-[11px] text-muted-foreground">仅用于统计，不做支付核验</p>
           <div class="mt-2.5 flex flex-wrap justify-center gap-1.5">
             <button
-              v-for="p in presets" :key="p"
+              v-for="p in presets"
+              :key="p"
               class="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
               :class="{ '!border-brand-500 !bg-brand-500/10 !text-brand-600 dark:!text-brand-300': amount === p }"
               @click="selectPreset(p)"
@@ -112,6 +115,18 @@
         </div>
       </div>
     </div>
+
+    <!-- 收款码放大：完整微信支付画面原图放大展示（不裁剪），
+         手机可直接长按保存或转发，避免在弹窗小图上扫码。 -->
+    <div v-if="qrZoom" class="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" @click.self="qrZoom = false">
+      <div class="relative w-full max-w-[420px] text-center">
+        <button type="button" class="absolute -top-3 -right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-foreground shadow-card" aria-label="关闭放大收款码" @click="qrZoom = false">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <img :src="donateQr" alt="微信赞赏码放大图" width="352" height="480" class="mx-auto w-full max-w-[420px] rounded-xl bg-white p-3 shadow-card" />
+        <p class="mt-3 text-xs text-white/85">长按图片可保存或转发，再用微信扫一扫</p>
+      </div>
+    </div>
   </Teleport>
 </template>
 
@@ -124,15 +139,19 @@ const support = useSupportStore()
 
 // 金额输入弹窗状态
 const amountDialog = ref(false)
-const presets = [1, 5, 10, 50]
+const qrZoom = ref(false)
+const presets = [1, 5, 10, 50, 100, 200, 500]
 const customAmount = ref<number | ''>('')
 const amount = ref<number>(0)
 
-// 主弹窗关闭时（含关闭按钮/遮罩/发送成功）一并复位金额弹窗
+// 主弹窗关闭时（含关闭按钮/遮罩/发送成功）一并复位金额弹窗与放大层
 watch(
   () => support.show,
   (visible) => {
-    if (!visible) resetAmount()
+    if (!visible) {
+      resetAmount()
+      qrZoom.value = false
+    }
   },
 )
 

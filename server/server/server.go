@@ -121,7 +121,23 @@ func Start() {
 		os.Exit(1)
 	}
 
-	r := NewRouter(cfg, db, jwtSecret)
+	// 直连与网关分别构建路由和前端，鉴权边界完全分离。
+	directCfg := cfg
+	directCfg.FnOSApp = false
+	directCfg.GatewaySocket = ""
+	directCfg.GatewayPrefix = ""
+	directCfg.GatewayWebDir = ""
+	directRouter := NewRouter(directCfg, db, jwtSecret)
+
+	var gatewayRouter *gin.Engine
+	if cfg.FnOSApp {
+		gatewayCfg := cfg
+		if gatewayCfg.GatewayWebDir == "" {
+			gatewayCfg.GatewayWebDir = gatewayCfg.WebDir
+		}
+		gatewayCfg.WebDir = gatewayCfg.GatewayWebDir
+		gatewayRouter = NewRouter(gatewayCfg, db, jwtSecret)
+	}
 
 	// 匿名使用统计心跳：-disable-stats / DISABLE_STATS=1 可完全退出，
 	// 运行时也可由管理员通过 stats_enabled 配置关闭。
@@ -181,9 +197,11 @@ func Start() {
 
 	servers := make([]*http.Server, 0, len(listeners))
 	for _, listener := range listeners {
-		handler := http.Handler(r)
-		if !listener.IsFnOSGateway {
-			handler = newDirectHandler(r, cfg)
+		var handler http.Handler = directRouter
+		if listener.IsFnOSGateway {
+			handler = gatewayRouter
+		} else {
+			handler = stripGatewayHeaders(handler)
 		}
 		srv := newHTTPServer(handler, listener.IsFnOSGateway)
 		servers = append(servers, srv)
@@ -215,20 +233,15 @@ func Start() {
 	logger.Info("Server exited")
 }
 
-// newDirectHandler keeps the configured TCP port useful in fnOS mode while
-// preserving the single canonical gateway-prefixed SPA URL. The browser is
-// redirected before loading assets, so Vite's /app/<appname>/ base is intact.
-func newDirectHandler(handler http.Handler, cfg config.Config) http.Handler {
-	if !cfg.FnOSApp {
-		return handler
-	}
-	prefix := strings.TrimSuffix(cfg.GatewayPrefix, "/") + "/"
+// stripGatewayHeaders 防止客户端伪造飞牛身份，所有直连请求都先剥掉网关头。
+func stripGatewayHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" {
-			http.Redirect(w, r, prefix, http.StatusTemporaryRedirect)
-			return
+		for name := range r.Header {
+			if strings.HasPrefix(strings.ToLower(name), "x-trim-") {
+				delete(r.Header, name)
+			}
 		}
-		handler.ServeHTTP(w, r)
+		next.ServeHTTP(w, r)
 	})
 }
 
@@ -415,16 +428,18 @@ func NewRouter(cfg config.Config, db *gorm.DB, jwtSecret string) *gin.Engine {
 		// page exchanges the gateway session for a one-time ticket and hands the
 		// browser to the direct listener, injected here with the real service
 		// port, so every later API call stays authenticated.
-		appGroup.GET("/fnos-entry.html", func(c *gin.Context) {
-			data, err := os.ReadFile(filepath.Join(cfg.WebDir, "fnos-entry.html"))
-			if err != nil {
-				c.String(http.StatusNotFound, "未找到飞牛登录跳板页")
-				return
-			}
-			page := strings.ReplaceAll(string(data), "__APP_PORT__", strconv.Itoa(cfg.Port))
-			c.Header("Cache-Control", "no-store")
-			c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(page))
-		})
+		if cfg.FnOSApp {
+			appGroup.GET("/fnos-entry.html", func(c *gin.Context) {
+				data, err := os.ReadFile(filepath.Join(cfg.WebDir, "fnos-entry.html"))
+				if err != nil {
+					c.String(http.StatusNotFound, "未找到飞牛登录跳板页")
+					return
+				}
+				page := strings.ReplaceAll(string(data), "__APP_PORT__", strconv.Itoa(cfg.Port))
+				c.Header("Cache-Control", "no-store")
+				c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(page))
+			})
+		}
 		// 入口 HTML 里把 __FNOS_GATEWAY_FLAG__ 替换成「这次文档请求是不是从飞牛
 		// 网关 socket 进来的」：只有服务端知道答案（两条监听器分别是网关 socket
 		// 与直连端口），而前端必须知道——网关域上不能带应用自己的 Authorization，
@@ -451,13 +466,32 @@ func NewRouter(cfg config.Config, db *gorm.DB, jwtSecret string) *gin.Engine {
 			c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(page))
 		}
 		r.NoRoute(func(c *gin.Context) {
+			path := c.Request.URL.Path
+			prefix := strings.TrimSuffix(cfg.GatewayPrefix, "/")
+			// API 与入口边界未知路径一律 404，不能回落成 SPA。
+			if path == "/api" || strings.HasPrefix(path, "/api/") {
+				c.Status(http.StatusNotFound)
+				return
+			}
+			if cfg.FnOSApp && (path == prefix+"/api" || strings.HasPrefix(path, prefix+"/api/")) {
+				c.Status(http.StatusNotFound)
+				return
+			}
+			if !cfg.FnOSApp && (path == "/app" || strings.HasPrefix(path, "/app/") || path == "/fnos-entry.html") {
+				c.Status(http.StatusNotFound)
+				return
+			}
+			if cfg.FnOSApp && path != prefix && !strings.HasPrefix(path, prefix+"/") {
+				c.Status(http.StatusNotFound)
+				return
+			}
 			if !cfg.FnOSApp || c.Request.URL.Path == strings.TrimSuffix(cfg.GatewayPrefix, "/") || strings.HasPrefix(c.Request.URL.Path, strings.TrimSuffix(cfg.GatewayPrefix, "/")+"/") {
 				serveSPA(c)
 				return
 			}
 			c.Status(http.StatusNotFound)
 		})
-		r.GET("/", serveSPA)
+		appGroup.GET("/", serveSPA)
 	}
 
 	return r

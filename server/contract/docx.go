@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"path"
 	"strconv"
 	"strings"
 )
@@ -38,12 +39,20 @@ func ParseDocx(data []byte) (string, error) {
 
 	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
+		// 老版 Word/WPS 的 .doc 是 OLE 复合文档，用户常直接改后缀上传。
+		if len(data) >= 4 && bytes.Equal(data[:4], []byte{0xD0, 0xCF, 0x11, 0xE0}) {
+			return "", fmt.Errorf("这是旧版 .doc 格式（WPS/Word 97-2003），请在 WPS 里「另存为 → Word 文档(.docx)」后再导入")
+		}
 		return "", fmt.Errorf("文件不是有效的 docx")
 	}
 
 	var documentXML []byte
 	for _, f := range reader.File {
-		if f.Name == docxDocumentXML {
+		// WPS 导出的包路径大小写/分隔符偶有出入，归一化后再比对；
+		// 还找不到就退回「word/ 下任意 document.xml」的宽松匹配。
+		normalized := strings.ReplaceAll(strings.TrimPrefix(f.Name, "/"), "\\", "/")
+		if strings.EqualFold(normalized, docxDocumentXML) ||
+			(strings.HasPrefix(strings.ToLower(normalized), "word/") && strings.EqualFold(path.Base(normalized), "document.xml")) {
 			rc, openErr := f.Open()
 			if openErr != nil {
 				return "", fmt.Errorf("读取 docx 正文失败")
@@ -95,6 +104,16 @@ type wPPr struct {
 	Style     *wVal   `xml:"pStyle"`
 	Justify   *wVal   `xml:"jc"`
 	Numbering *wNumPr `xml:"numPr"`
+	Spacing   *wSpacing `xml:"spacing"`
+}
+
+// wSpacing 段落间距：行距（line/lineRule）与段前段后（before/after，twips）。
+// Word 的字号与行距直接决定打印页数，导入时必须带过去（issue#1：2 页变 4 页）。
+type wSpacing struct {
+	Line     string `xml:"line,attr"`
+	LineRule string `xml:"lineRule,attr"`
+	Before   string `xml:"before,attr"`
+	After    string `xml:"after,attr"`
 }
 
 // wNumPr 编号属性（存在即表示该段是列表项）。
@@ -127,6 +146,8 @@ type wRPr struct {
 	Underline *wVal    `xml:"u"`
 	Color     *wVal    `xml:"color"`
 	Highlight *wVal    `xml:"highlight"`
+	// Sz 字号，单位半点（half-point）：18 = 9pt、21 = 10.5pt。
+	Sz *wVal `xml:"sz"`
 }
 
 // wToggle 开关属性（w:val 省略即视为开）。
@@ -196,7 +217,7 @@ func renderParagraph(p *wParagraph) string {
 	}
 
 	tag := "p"
-	style := ""
+	var styleParts []string
 
 	if p.Props != nil {
 		if p.Props.Style != nil {
@@ -206,7 +227,7 @@ func renderParagraph(p *wParagraph) string {
 		}
 		if p.Props.Justify != nil {
 			if s, ok := alignStyle(p.Props.Justify.Val); ok {
-				style = s
+				styleParts = append(styleParts, s)
 			}
 		}
 		if p.Props.Numbering != nil {
@@ -215,12 +236,102 @@ func renderParagraph(p *wParagraph) string {
 		}
 	}
 
+	// 行距与段距：打印基线是 12pt / 1.9 行高、段前后 0.5em，Word 原文多是
+	// 9pt 单倍行距、段前后 0——不还原字号行距，原 2 页的合同会被撑到 4 页
+	// （issue#1 反馈）。普通段落没写 spacing 时按 Word 默认补 line-height:normal
+	// 与 margin:0；标题不写则沿用打印 CSS 自带的标题间距。
+	if p.Props != nil && p.Props.Spacing != nil {
+		sp := p.Props.Spacing
+		if lh := lineHeightStyle(sp); lh != "" {
+			styleParts = append(styleParts, lh)
+		} else if tag == "p" {
+			styleParts = append(styleParts, "line-height:normal")
+		}
+		if m := marginStyle(sp, tag); m != "" {
+			styleParts = append(styleParts, m)
+		}
+	} else if tag == "p" {
+		styleParts = append(styleParts, "line-height:normal", "margin:0")
+	}
+
 	open := "<" + tag
-	if style != "" {
-		open += " style=\"" + style + "\""
+	if len(styleParts) > 0 {
+		open += " style=\"" + strings.Join(styleParts, ";") + "\""
 	}
 	open += ">"
 	return open + inner + "</" + tag + ">"
+}
+
+// lineHeightStyle 把 w:spacing 的行距转成 CSS line-height：
+// exact/atLeast 是 twips（18pt = 360twips），auto 是 240 基准的倍数（240 = 单倍）。
+func lineHeightStyle(sp *wSpacing) string {
+	line := strings.TrimSpace(sp.Line)
+	if line == "" {
+		return ""
+	}
+	n, err := strconv.Atoi(line)
+	if err != nil || n <= 0 {
+		return ""
+	}
+	rule := strings.TrimSpace(sp.LineRule)
+	if rule == "" {
+		rule = "auto" // OOXML 默认值
+	}
+	switch rule {
+	case "exact", "atLeast":
+		return fmt.Sprintf("line-height:%gpt", float64(n)/20)
+	case "auto":
+		return fmt.Sprintf("line-height:%g", float64(n)/240)
+	default:
+		return ""
+	}
+}
+
+// marginStyle 把段前段后（twips）转成 CSS 外边距。普通段落缺省是 0（Word
+// Normal 样式不带段距），必须显式写 margin:0 才能盖掉打印 CSS 的 0.5em；
+// 标题缺省不写，沿用打印 CSS 的标题间距。
+func marginStyle(sp *wSpacing, tag string) string {
+	before := twipsToPt(sp.Before)
+	after := twipsToPt(sp.After)
+	if tag != "p" {
+		if before == "" && after == "" {
+			return ""
+		}
+		var parts []string
+		if before != "" {
+			parts = append(parts, "margin-top:"+before)
+		}
+		if after != "" {
+			parts = append(parts, "margin-bottom:"+after)
+		}
+		return strings.Join(parts, ";")
+	}
+	if before == "" && after == "" {
+		return "margin:0"
+	}
+	if before == "" {
+		before = "0"
+	}
+	if after == "" {
+		after = "0"
+	}
+	return "margin-top:" + before + ";margin-bottom:" + after
+}
+
+// twipsToPt 把 Word 的 twips（1/20 pt）转成 pt 字符串；空值或非法值返回空。
+func twipsToPt(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return ""
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
+		return ""
+	}
+	if n == 0 {
+		return "0"
+	}
+	return fmt.Sprintf("%gpt", float64(n)/20)
 }
 
 // headingTag 把段落样式名映射成标题标签。
@@ -328,6 +439,17 @@ func runStyle(p *wRPr) string {
 		return ""
 	}
 	var styles []string
+	if p.Sz != nil {
+		// w:sz 半点 → pt（18 → 9pt）。
+		if half, err := strconv.Atoi(strings.TrimSpace(p.Sz.Val)); err == nil && half > 0 && half <= 800 {
+			pt := float64(half) / 2
+			if pt == float64(int(pt)) {
+				styles = append(styles, fmt.Sprintf("font-size:%dpt", int(pt)))
+			} else {
+				styles = append(styles, fmt.Sprintf("font-size:%gpt", pt))
+			}
+		}
+	}
 	if p.Color != nil {
 		if c := wordColor(p.Color.Val); c != "" {
 			styles = append(styles, "color:"+c)

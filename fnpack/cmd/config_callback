@@ -10,7 +10,5 @@ configure_port "${wizard_service_port:-}"
 # fnOS does not guarantee a restart after every configuration callback.
 # Restart explicitly so the selected port becomes active immediately.
 if [ -f "${SCRIPT_DIR}/main" ]; then
-    bash "${SCRIPT_DIR}/main" restart
+    exec bash "${SCRIPT_DIR}/main" restart
 fi
-
-exit 0

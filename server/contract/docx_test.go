@@ -44,7 +44,38 @@ func TestParseDocxParagraphsAndRuns(t *testing.T) {
 		"<strong>卖方</strong>",
 		"<em",
 		"color:#ff0000",
-		`style="text-align:center"`,
+		"text-align:center",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("docx html missing %q:\n%s", want, out)
+		}
+	}
+}
+
+// 字号与行距必须原样带过去：打印基线是 12pt/1.9 行高，Word 原文多是 9pt
+// 单倍行距，丢了字号行距原 2 页的合同会被撑到 4 页（issue#1 反馈）。
+func TestParseDocxFontSizeAndSpacing(t *testing.T) {
+	xml := `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+		`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
+		`<w:body>` +
+		// 9pt（sz=18 半点）+ 精确行距 360twips=18pt + 段前 120twips=6pt
+		`<w:p><w:pPr><w:spacing w:before="120" w:line="360" w:lineRule="exact" /></w:pPr>` +
+		`<w:r><w:rPr><w:sz w:val="18" /></w:rPr><w:t>九磅正文</w:t></w:r></w:p>` +
+		// 无 spacing 的普通段落：按 Word 默认补单倍行距与零段距
+		`<w:p><w:r><w:rPr><w:sz w:val="21" /></w:rPr><w:t>默认段落</w:t></w:r></w:p>` +
+		`</w:body></w:document>`
+
+	out, err := ParseDocx(makeDocx(t, xml))
+	if err != nil {
+		t.Fatalf("ParseDocx: %v", err)
+	}
+	for _, want := range []string{
+		"font-size:9pt",      // sz=18 半点 → 9pt
+		"line-height:18pt",   // 360twips 精确行距 → 18pt
+		"margin-top:6pt",     // 120twips 段前 → 6pt
+		"font-size:10.5pt",   // sz=21 半点 → 10.5pt
+		"line-height:normal", // 无 spacing → 单倍行距
+		"margin:0",           // 无 spacing → 段前后 0
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("docx html missing %q:\n%s", want, out)

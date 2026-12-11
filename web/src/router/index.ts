@@ -34,6 +34,7 @@ const router = createRouter({
         // new 与 :id 共用一条路由：编辑器视图以 params.id === 'new' 区分新建
         { path: 'contract-templates/:id', name: 'ContractTemplateEdit', component: () => import('../views/ContractTemplateEditorView.vue') },
         { path: 'contract-products', name: 'ContractProducts', component: () => import('../views/ProductsView.vue') },
+        { path: 'contract-customers', name: 'ContractCustomers', component: () => import('../views/CustomersView.vue') },
         { path: 'contract-contracts', name: 'Contracts', component: () => import('../views/ContractsView.vue') },
         { path: 'contract-contracts/:id', name: 'ContractEdit', component: () => import('../views/ContractEditorView.vue') },
         { path: 'profile', name: 'Profile', component: () => import('../views/ProfileView.vue') },

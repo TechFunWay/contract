@@ -494,13 +494,15 @@ func TestFnOSListensOnPortAndGatewaySocket(t *testing.T) {
 	}
 }
 
-func TestFnOSDirectPortRedirectsToGatewayPrefix(t *testing.T) {
+func TestFnOSDirectPortStripsGatewayHeaders(t *testing.T) {
 	r, _ := setupFnOSTestRouter(t)
-	handler := newDirectHandler(r, config.Config{FnOSApp: true, GatewayPrefix: "/app/techfunway-contract"})
+	handler := stripGatewayHeaders(r)
+	req := httptest.NewRequest(http.MethodGet, "/app/techfunway-contract/api/health", nil)
+	req.Header.Set("X-Trim-Userid", "forged")
 	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
-	if w.Code != http.StatusTemporaryRedirect || w.Header().Get("Location") != "/app/techfunway-contract/" {
-		t.Fatalf("direct fnos entry = status %d location %q", w.Code, w.Header().Get("Location"))
+	handler.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("direct health = status %d", w.Code)
 	}
 }
 

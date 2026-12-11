@@ -35,10 +35,13 @@ var allowedElements = map[string]bool{
 }
 
 // 允许出现在 style 声明里的属性与值的粗校验。
+// font-size / line-height / margin 是 docx 导入忠实还原原版排版所必需
+// （字号、行距、段间距决定打印页数，issue#1 反馈 2 页变 4 页即因缺失被清洗）。
 var allowedStyleProps = map[string]bool{
 	"text-align": true, "text-indent": true, "font-weight": true,
 	"font-style": true, "text-decoration": true, "color": true,
-	"background-color": true,
+	"background-color": true, "font-size": true, "line-height": true,
+	"margin": true, "margin-top": true, "margin-bottom": true,
 }
 
 var classAllowed = map[string]bool{"ct-field": true, "ct-value": true, "ct-blank": true}

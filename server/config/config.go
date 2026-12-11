@@ -34,6 +34,8 @@ type Config struct {
 	FnOSApp       bool
 	GatewaySocket string
 	GatewayPrefix string
+	// GatewayWebDir 是网关前缀版前端；WebDir 始终服务直连 TCP 端口。
+	GatewayWebDir string
 	// DeviceType 标识部署形态（fnos|docker|空），仅用于匿名统计上报的
 	// 平台分布；不参与任何业务逻辑。
 	DeviceType string
@@ -60,6 +62,7 @@ func Parse() Config {
 	flag.BoolVar(&C.FnOSApp, "fnos-app", false, "以飞牛 fnOS 统一网关应用模式运行")
 	flag.StringVar(&C.GatewaySocket, "gateway-socket", "", "飞牛统一网关 Unix Socket 路径（仅 -fnos-app）")
 	flag.StringVar(&C.GatewayPrefix, "gateway-prefix", "/app/techfunway-contract", "飞牛统一网关路径前缀（仅 -fnos-app）")
+	flag.StringVar(&C.GatewayWebDir, "gateway-web-dir", "", "飞牛网关前缀版前端目录（默认与 web-dir 相同）")
 	flag.StringVar(&C.DeviceType, "device-type", "", "部署形态标识（fnos/docker，仅用于匿名统计的平台分布，环境变量 DEVICE_TYPE）")
 	flag.BoolVar(&C.DisableStats, "disable-stats", false, "禁用匿名使用统计上报（也可设置环境变量 DISABLE_STATS=1）")
 	flag.Usage = PrintHelp
@@ -137,6 +140,9 @@ func Parse() Config {
 	// 就不猜（传错是调用方的责任，由启动告警明确指出）。
 	if !webDirExplicit {
 		C.WebDir = resolveWebDir(C.WebDir)
+	}
+	if C.GatewayWebDir == "" {
+		C.GatewayWebDir = C.WebDir
 	}
 
 	if C.UploadDir == "" {
@@ -227,8 +233,10 @@ func PrintHelp() {
         以飞牛 fnOS 统一网关应用模式运行（默认 false）
   -gateway-socket string
         飞牛统一网关 Unix Socket 路径（仅 -fnos-app）
-  -gateway-prefix string
-        飞牛统一网关路径前缀（默认 "/app/techfunway-contract"，仅 -fnos-app）
+   -gateway-prefix string
+         飞牛统一网关路径前缀（默认 "/app/techfunway-contract"，仅 -fnos-app）
+   -gateway-web-dir string
+         飞牛网关前缀版前端目录（默认与 web-dir 相同）
   -device-type string
         部署形态标识（fnos/docker，仅用于匿名统计的平台分布，环境变量 DEVICE_TYPE）
   -disable-stats
