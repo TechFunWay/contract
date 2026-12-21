@@ -23,7 +23,10 @@
           </div>
           <div class="min-w-0">
             <h1 class="text-base font-display font-bold text-foreground truncate">{{ authStore.siteTitle }}</h1>
-            <p class="text-xs text-muted-foreground">管理控制台</p>
+            <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+              管理控制台
+              <span v-if="versionLabel" class="inline-flex items-center rounded-full border border-border/60 bg-muted px-1.5 py-px text-[10px] font-medium leading-4">{{ versionLabel }}</span>
+            </p>
           </div>
         </div>
 
@@ -89,33 +92,6 @@
           </template>
         </nav>
 
-        <!-- User card -->
-        <div class="p-4 border-t border-border">
-          <div class="flex items-center gap-3 p-2.5 rounded-xl bg-muted">
-            <div class="w-10 h-10 rounded-full bg-brand-gradient flex items-center justify-center text-white font-bold text-sm shrink-0">
-              {{ userInitial }}
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="text-sm font-semibold text-foreground truncate">{{ authStore.user?.username }}</div>
-              <div class="text-xs text-muted-foreground">{{ authStore.isAdmin ? '管理员' : '普通用户' }}</div>
-            </div>
-            <button
-              @click="handleLogout"
-              title="退出登录"
-              class="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-            >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Version -->
-        <div class="px-4 pb-3 flex justify-center">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted text-muted-foreground border border-border/50">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            {{ versionInfo }}
-          </span>
-        </div>
       </div>
     </aside>
 
@@ -247,14 +223,14 @@ const supportStore = useSupportStore()
 const sidebarOpen = ref(false)
 const menuOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
-const versionInfo = ref('')
+const versionLabel = ref('')
 
 onMounted(async () => {
   try {
     const res = await getVersion()
     if (res.data?.code === 0) {
       const d = res.data.data
-      versionInfo.value = `${d.appName} ${d.version}`
+      versionLabel.value = d.version
     }
   } catch {}
   // 赞赏提示与新版本检查：仅管理员可见（store 内部只对管理员生效）
@@ -279,6 +255,7 @@ const businessNav = [
   { to: '/admin/contract-products', label: '产品库', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>' },
   { to: '/admin/contract-customers', label: '客户档案', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-3.13a4 4 0 100-8 4 4 0 000 8zm6-4a2.5 2.5 0 110-5"/></svg>' },
   { to: '/admin/contract-contracts', label: '我的合同', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>' },
+  { to: '/admin/contract-archives', label: '合同档案', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V7a2 2 0 00-2-2H6a2 2 0 00-2 2v6m16 0v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293L6.586 15.414A1 1 0 005.586 13H4"/></svg>' },
 ]
 
 const adminNav = [
@@ -296,13 +273,20 @@ const titleMap: Record<string, string> = {
   '/admin/contract-products': '产品库',
   '/admin/contract-customers': '客户档案',
   '/admin/contract-contracts': '我的合同',
+  '/admin/contract-archives': '合同档案',
   '/admin/users': '用户管理',
   '/admin/configs': '系统配置',
   '/admin/backups': '备份管理',
   '/admin/audit': '操作日志',
 }
 
-const currentTitle = computed(() => titleMap[route.path] || authStore.siteTitle)
+const currentTitle = computed(() => {
+  if (titleMap[route.path]) return titleMap[route.path]
+  const matched = Object.keys(titleMap)
+    .filter((key) => key !== '/admin' && route.path.startsWith(key + '/'))
+    .sort((a, b) => b.length - a.length)[0]
+  return matched ? titleMap[matched] : authStore.siteTitle
+})
 const siteInitial = computed(() => (authStore.siteTitle || 'S').charAt(0).toUpperCase())
 const userInitial = computed(() => (authStore.user?.username || 'U').charAt(0).toUpperCase())
 

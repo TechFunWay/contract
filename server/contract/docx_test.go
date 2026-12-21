@@ -206,3 +206,38 @@ func TestParseDocxRealSample(t *testing.T) {
 		t.Errorf("tables should survive sanitize:\n%s", clean)
 	}
 }
+
+// issue #1 的 WPS 样本：发票类型用 Wingdings 2 的 w:sym 画复选框（00A3 → □）。
+// 不解析 w:sym 时，导入后「普票 / 增票」前的勾选框会整个消失。
+func TestParseDocxWpsWingdingsCheckboxSymbol(t *testing.T) {
+	documentXML := `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+		`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
+		`<w:body><w:p>` +
+		`<w:r><w:t>发票类型</w:t></w:r>` +
+		`<w:r><w:sym w:font="Wingdings 2" w:char="00A3"/></w:r>` +
+		`<w:r><w:t>普票</w:t></w:r>` +
+		`<w:r><w:sym w:font="Wingdings 2" w:char="00A3"/></w:r>` +
+		`<w:r><w:t>增票</w:t></w:r>` +
+		`<w:r><w:sym w:font="Wingdings 2" w:char="0052"/></w:r>` +
+		`<w:r><w:sym w:font="Wingdings 2" w:char="0053"/></w:r>` +
+		`<w:r><w:sym w:font="Wingdings 2" w:char="00FF"/></w:r>` +
+		`</w:p></w:body></w:document>`
+	out, err := ParseDocx(makeDocx(t, documentXML))
+	if err != nil {
+		t.Fatalf("ParseDocx: %v", err)
+	}
+	for _, want := range []string{"发票类型", "□", "普票", "增票", "☑", "☒"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("parsed docx missing %q: %s", want, out)
+		}
+	}
+	// 未知符号不凭空造字形。
+	if strings.Contains(out, "\uFFFD") {
+		t.Errorf("unknown symbol should be skipped: %s", out)
+	}
+	clean, err := SanitizeHTML(out)
+	if err != nil || !strings.Contains(clean, "□") {
+		t.Errorf("checkbox should survive sanitize: %v %s", err, clean)
+	}
+}
+

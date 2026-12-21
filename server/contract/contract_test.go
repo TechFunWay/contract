@@ -27,7 +27,7 @@ func newTestAPI(t *testing.T) (*gin.Engine, *gorm.DB) {
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
-	if err := db.AutoMigrate(&ContractTemplate{}, &Contract{}, &Product{}, &Customer{}, &database.AuditLog{}); err != nil {
+	if err := db.AutoMigrate(&ContractTemplate{}, &Contract{}, &Product{}, &Customer{}, &ContractArchive{}, &ContractArchiveFile{}, &database.AuditLog{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 

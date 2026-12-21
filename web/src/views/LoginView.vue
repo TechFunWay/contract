@@ -16,10 +16,11 @@
         <template #icon>
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V8a4 4 0 118 0v3"/></svg>
         </template>
-        <template #labelRight>
-          <router-link to="/forgot-password" class="text-xs font-medium text-brand-300 hover:text-brand-200 transition-colors">忘记密码？</router-link>
-        </template>
       </AuthField>
+
+      <div class="flex justify-end !mt-1.5 sm:!mt-2">
+        <router-link to="/forgot-password" class="text-xs font-medium text-brand-300 hover:text-brand-200 transition-colors">忘记密码？</router-link>
+      </div>
 
       <transition enter-active-class="transition duration-200" enter-from-class="opacity-0 -translate-y-1" leave-active-class="transition duration-150" leave-to-class="opacity-0">
         <div v-if="errorMsg" class="flex items-center gap-1.5 text-xs sm:text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-lg sm:rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-2.5">

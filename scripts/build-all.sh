@@ -100,16 +100,35 @@ for PLATFORM in "${PLATFORMS[@]}"; do
   if [ "$GOOS" = "windows" ]; then
     cp server/${OUTPUT_NAME}.exe ${BUILD_DIR}/${OUTPUT_NAME}/contract.exe
     rm server/${OUTPUT_NAME}.exe
+    # Windows 用户不熟悉命令行：包内带上交互式配置与启停脚本（app-setup 规范）。
+    if [ -d scripts/windows ]; then
+      cp scripts/windows/启动.bat scripts/windows/setup.bat scripts/windows/停止.bat scripts/windows/使用说明.txt "${BUILD_DIR}/${OUTPUT_NAME}/"
+      # bat 必须 CRLF，否则 Windows 下 rem 注释与换行会串行。
+      python3 - "${BUILD_DIR}/${OUTPUT_NAME}" <<'PY'
+from pathlib import Path
+import sys
+for name in ['启动.bat', 'setup.bat', '停止.bat']:
+    p = Path(sys.argv[1]) / name
+    data = p.read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+    p.write_bytes(data)
+PY
+    fi
   else
     cp server/${OUTPUT_NAME} ${BUILD_DIR}/${OUTPUT_NAME}/contract
     rm server/${OUTPUT_NAME}
+    if [ -d scripts/unix ]; then
+      cp scripts/unix/*.sh "${BUILD_DIR}/${OUTPUT_NAME}/"
+      chmod +x "${BUILD_DIR}/${OUTPUT_NAME}"/*.sh
+    fi
   fi
 
   cp -r server/static/dist ${BUILD_DIR}/${OUTPUT_NAME}/www
 
   cd "${ROOT_DIR}/${BUILD_DIR}"
   if [ "$GOOS" = "windows" ]; then
-    zip -qr ${OUTPUT_NAME}.zip ${OUTPUT_NAME}
+    # 中文文件名（启动.bat / 使用说明.txt）必须带 UTF-8 标志位，否则 Windows
+    # 资源管理器解压出来是乱码；Info-ZIP 的 zip 不置这个标志，改用 Python。
+    python3 "${ROOT_DIR}/scripts/mkzip.py" . "${OUTPUT_NAME}"
   else
     COPYFILE_DISABLE=1 tar czf ${OUTPUT_NAME}.tar.gz ${OUTPUT_NAME}
   fi

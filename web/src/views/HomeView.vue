@@ -7,7 +7,7 @@
       <div class="relative">
         <p class="text-white/80 text-[11px] sm:text-sm font-medium">{{ greeting }}，欢迎回来 👋</p>
         <h1 class="text-lg sm:text-2xl font-extrabold text-white mt-1">{{ authStore.user?.username || '用户' }}</h1>
-        <p class="text-white/80 text-[12px] sm:text-base mt-1.5 sm:mt-2 max-w-xl leading-relaxed">{{ authStore.siteTitle }} —— 把常用合同沉淀为模板，填表即得，一键打印导出 PDF。</p>
+        <p class="text-white/80 text-[12px] sm:text-base mt-1.5 sm:mt-2 max-w-xl leading-relaxed">{{ authStore.siteTitle }} —— 把常用合同沉淀为模板，填表即得，一键打印导出 PDF；已签合同录入合同档案，扫描件上传、履约与到期一目了然。</p>
         <div class="flex flex-wrap gap-2 sm:gap-3 mt-3 sm:mt-5">
           <RouterLink to="/admin/contract-templates" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-lg sm:rounded-xl bg-white text-brand-700 text-[13px] sm:text-sm font-semibold hover:bg-white/90 active:scale-[0.98] transition-all">
             管理模板
@@ -85,12 +85,12 @@ const features = [
     icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>',
   },
   {
-    name: '导出 PDF',
-    desc: 'A4 版式打印视图，浏览器一键打印或另存 PDF',
-    to: '/admin/contract-contracts',
+    name: '合同档案',
+    desc: '已签合同录入、扫描件上传，履约与到期状态跟踪',
+    to: '/admin/contract-archives',
     bg: 'bg-seal/10',
     fg: 'text-seal',
-    icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5v5"/></svg>',
+    icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V7a2 2 0 00-2-2H6a2 2 0 00-2 2v6m16 0v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293L6.586 15.414A1 1 0 005.586 13H4"/></svg>',
   },
 ]
 
@@ -98,6 +98,6 @@ const steps = [
   '设计正文并插入字段占位符',
   '保存为合同模板',
   '从模板生成合同并填写',
-  '打印导出 PDF 或留档跟踪',
+  '打印导出 PDF，已签合同录入合同档案归档',
 ]
 </script>

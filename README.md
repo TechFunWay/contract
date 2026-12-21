@@ -1,6 +1,6 @@
 # 合同管家（contract）
 
-面向个人与小微团队的轻量合同管理 Web 应用：把常用合同沉淀为"模板 + 字段"，生成合同时填表即得，一键打印或另存为 PDF。
+面向个人与小微团队的轻量合同管理 Web 应用：把常用合同沉淀为"模板 + 字段"，生成合同时填表即得，一键打印或另存为 PDF；签完还能把已签合同录入「合同档案」，上传扫描件长期留存。
 
 基于 [smallgo](https://gitee.com/TechFunWay/smallgo) 应用框架实例化（Go/Gin/GORM/SQLite + Vue 3/TS/Vite/Pinia/Tailwind），与家族应用（bill、reminders、rental、worklog）同构，默认端口 **8911**。
 
@@ -39,7 +39,7 @@
   <img src="images/screenshots/contract-mobile-home.png" width="300" alt="手机端工作台" />
 </p>
 
-其余截图（模板编辑器、用户管理、手机端填写页）见 [images/screenshots/](images/screenshots/)，同一套图也随发行目录分发（`release/<版本>/screenshots-<版本>.zip`）。
+其余截图（模板编辑器、用户管理、手机端填写页）见 [images/screenshots/](images/screenshots/)，同一套图也随发行目录分发（`release/<版本>/screenshots/`）。
 
 ## 功能一览
 
@@ -49,6 +49,7 @@
 - **快照存储**：合同保存模板正文与字段定义的完整快照，模板后续修改不影响已生成的合同
 - **状态管理**：草稿 → 生效 → 归档；签订日期与备注；关键字/状态/模板筛选
 - **导出 PDF**：独立 A4 打印视图，一键调起浏览器打印或"另存为 PDF"
+- **合同档案（录入归档）**：已签合同可以手动登记合同编号、类型、相对方、金额、签订/到期日、履约状态和备注；支持上传 PDF / JPG / PNG / WebP 签署扫描件（单个不超过 20MB，每份档案最多 20 个），可在线预览、下载、删除，并按关键字、状态筛选搜索；也可从已生成的合同点「转入合同档案」自动带入标题、签订日期和备注
 - **框架能力**：登录认证、飞牛 NAS 一键登录、用户管理、系统配置、备份、审计日志、明暗主题、赞赏支持、版本检查
 
 ## 安装与使用（零基础照着做）
@@ -193,48 +194,33 @@
 ### 5. 方式四：Docker（推荐 NAS / 服务器）
 
 1. **先装 Docker**：Windows / macOS 装 [Docker Desktop](https://www.docker.com/products/docker-desktop/)，Linux 用 `curl -fsSL https://get.docker.com | sh`。装完等托盘图标变绿，或 `docker info` 能正常输出再继续。
-2. **推荐用 compose**：新建一个文件夹，在里面创建 `docker-compose.yml`：
-
-   ```yaml
-   services:
-     contract:
-       image: techfunways/contract:latest
-       container_name: techfunway-contract
-       ports:
-         - "8911:8911"          # 左边是电脑上的端口，右边是容器内端口，别改右边
-       volumes:
-         - contract-data:/app/data  # 数据目录；删容器不丢，删这个卷才丢
-       environment:
-         - ENV=release
-         - DATA_DIR=/app/data
-       # device-type=docker 仅用于匿名统计的平台分布，一般不用改
-       command: ["-data-dir", "/app/data", "-web-dir", "./static/dist", "-device-type", "docker"]
-       restart: unless-stopped
-
-   volumes:
-     contract-data:
-   ```
+2. **推荐用 compose**：把发行版附件里的 `docker-compose.yml`（固定版本）或 `docker-compose.latest.yml`（自动更新）放进一个新建的空文件夹，在该文件夹里执行：
 
    ```bash
-   docker compose up -d        # 启动
-   docker compose logs -f      # 看日志，Ctrl+C 退出查看（不会停服务）
-   docker compose down         # 停止（数据在 contract-data 卷里，不会丢）
-   docker compose pull && docker compose up -d   # 升级
+   docker compose pull          # 下载镜像（第一次用 / 升级时）
+   docker compose up -d         # 启动
+   docker compose logs -f       # 看日志，Ctrl+C 退出查看（不会停服务）
+   docker compose down          # 停止（数据在旁边的 data 文件夹里，不会丢）
    ```
 
-3. **或者一条命令**：
+   这两个 compose 文件里每一行配置都有中文注释，照着改就行。**数据默认存在本文件旁边的 `data` 文件夹**（第一次 `up -d` 自动创建），里面是数据库、上传文件和日志；备份请连文件夹一起备。
+   - 升级：换上新版 compose 文件后 `docker compose pull && docker compose up -d`，`data` 文件夹别删。
+   - 彻底清空重来：`docker compose down`，再手动删除同级的 `data` 文件夹，然后 `docker compose up -d`。注意 `docker compose down -v` 不会删绑定文件夹，要手动删。
+   - 旧版用的是 Docker 命名卷（名字以 `_contract-data` 结尾）：想保留旧数据，先 `docker volume ls | grep contract-data` 查卷名，再按 compose 文件头部的「旧版命名卷迁移」把旧卷内容复制到 `./data` 后启动。
+
+3. **或者一条命令**（数据存在当前目录的 `data` 文件夹里）：
 
    ```bash
    docker run -d --name techfunway-contract \
      -p 8911:8911 \
-     -v contract-data:/app/data \
+     -v "$PWD/data:/app/data" \
      -e ENV=release -e DATA_DIR=/app/data \
      --restart unless-stopped \
      techfunways/contract:latest
    ```
 
 4. **端口被占用**：改冒号**左边**的数字，例如 `-p 18911:8911`，然后访问 `http://localhost:18911`。改右边（容器内端口）会导致打不开，这是最常见的错误。
-5. **数据在哪**：上面用的是命名卷 `contract-data`，`docker volume inspect contract-data` 能看到宿主机实际路径。**删容器不丢数据，删卷才丢。**
+5. **数据在哪**：默认在 compose 文件旁边的 `data` 文件夹（一条命令启动时是当前目录的 `data`）。里面是数据库、上传文件和日志；**删容器不丢数据，删这个文件夹才丢**。
 
 ### 6. 方式五：飞牛 fnOS（应用中心安装包）
 

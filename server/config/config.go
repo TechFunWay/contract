@@ -10,6 +10,9 @@ import (
 
 type Config struct {
 	Port               int
+	// Host 是服务监听地址：空或 0.0.0.0 表示全部接口（与历史行为一致，双栈通配），
+	// 其余地址（如 127.0.0.1）只监听指定接口；由 setup 向导与 -host 参数传入。
+	Host               string
 	DataDir            string
 	WebDir             string
 	UploadDir          string
@@ -47,6 +50,7 @@ var C Config
 
 func Parse() Config {
 	flag.IntVar(&C.Port, "port", 8911, "服务监听端口（环境变量 PORT）")
+	flag.StringVar(&C.Host, "host", "", "服务监听地址，空或 0.0.0.0 表示全部接口（环境变量 HOST）")
 	flag.StringVar(&C.DataDir, "data-dir", "./data", "数据目录：数据库、上传文件、日志（环境变量 DATA_DIR）")
 	flag.StringVar(&C.WebDir, "web-dir", "./", "前端静态文件目录")
 	flag.StringVar(&C.UploadDir, "upload-dir", "", "上传文件目录（默认 <data-dir>/uploads）")
@@ -91,6 +95,9 @@ func Parse() Config {
 		if i, err := strconv.Atoi(v); err == nil {
 			C.Port = i
 		}
+	}
+	if v := os.Getenv("HOST"); v != "" {
+		C.Host = v
 	}
 	if v := os.Getenv("DATA_DIR"); v != "" {
 		C.DataDir = v

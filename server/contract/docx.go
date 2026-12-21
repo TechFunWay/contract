@@ -25,6 +25,10 @@ import (
 // docxMaxBytes docx 上传大小上限（10MB）。
 const docxMaxBytes = 10 << 20
 
+// docxMaxDocumentXML 解压后正文上限：压缩包 10MB 可解出数百 MB 的 XML，
+// 不设上限等于给压缩炸弹开门（io.ReadAll 会一次性吃进内存）。
+const docxMaxDocumentXML = 32 << 20
+
 // docxDocumentXML docx 里的正文部件路径。
 const docxDocumentXML = "word/document.xml"
 
@@ -57,10 +61,13 @@ func ParseDocx(data []byte) (string, error) {
 			if openErr != nil {
 				return "", fmt.Errorf("读取 docx 正文失败")
 			}
-			documentXML, err = io.ReadAll(rc)
+			documentXML, err = io.ReadAll(io.LimitReader(rc, docxMaxDocumentXML+1))
 			rc.Close()
 			if err != nil {
 				return "", fmt.Errorf("读取 docx 正文失败")
+			}
+			if len(documentXML) > docxMaxDocumentXML {
+				return "", fmt.Errorf("docx 正文解压后超过 32MB，请精简后再导入")
 			}
 			break
 		}
@@ -125,10 +132,40 @@ type wVal struct {
 }
 
 type wRun struct {
-	Props  *wRPr   `xml:"rPr"`
-	Text   []wText `xml:"t"`
-	Tabs   []wTab  `xml:"tab"`
-	Breaks []wBr   `xml:"br"`
+	Props   *wRPr   `xml:"rPr"`
+	Text    []wText `xml:"t"`
+	Tabs    []wTab  `xml:"tab"`
+	Breaks  []wBr   `xml:"br"`
+	Symbols []wSym  `xml:"sym"`
+}
+
+// wSym Word 的符号字符（Wingdings 等符号字体）。w:char 是符号字体里的码位，
+// 例如 WPS 合同模板用 Wingdings 2 的 00A3 画「□」复选框（issue #1 的 WPS 样本）。
+type wSym struct {
+	Font string `xml:"font,attr"`
+	Char string `xml:"char,attr"`
+}
+
+// symbolText 把 w:sym 符号字符转成能被普通字体显示的 Unicode。
+// 覆盖合同里最常见的 Wingdings 2 复选框：00A3=空框、0052=已勾选、0053=已叉选；
+// 未知符号返回空串，不凭空造一个可能误导的字形。
+func symbolText(font, char string) string {
+	if strings.ToLower(strings.TrimSpace(font)) != "wingdings 2" {
+		return ""
+	}
+	code := strings.TrimLeft(strings.ToUpper(strings.TrimSpace(char)), "0")
+	if strings.HasPrefix(code, "F0") && len(code) == 4 {
+		code = code[2:]
+	}
+	switch code {
+	case "A3":
+		return "□"
+	case "52":
+		return "☑"
+	case "53":
+		return "☒"
+	}
+	return ""
 }
 
 type wText struct {
@@ -393,6 +430,9 @@ func renderRun(r wRun) string {
 	}
 	for range r.Breaks {
 		text.WriteString("\n")
+	}
+	for _, s := range r.Symbols {
+		text.WriteString(symbolText(s.Font, s.Char))
 	}
 	value := text.String()
 	if value == "" {

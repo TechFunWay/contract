@@ -267,7 +267,13 @@ func newHTTPServer(handler http.Handler, fnOSGateway bool) *http.Server {
 }
 
 func listen(cfg config.Config) ([]listenerBinding, error) {
-	tcpListener, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.Port))
+	// 监听地址：空或 0.0.0.0 保持通配监听（与历史行为一致，双栈）；
+	// 其余地址（如 setup 配置的 127.0.0.1）只监听指定接口。
+	addr := fmt.Sprintf(":%d", cfg.Port)
+	if h := strings.TrimSpace(cfg.Host); h != "" && h != "0.0.0.0" {
+		addr = net.JoinHostPort(h, strconv.Itoa(cfg.Port))
+	}
+	tcpListener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return nil, err
 	}

@@ -4,7 +4,7 @@
       <h1 class="text-xl font-display font-bold text-foreground">{{ title }}</h1>
       <p v-if="description" class="text-sm text-muted-foreground mt-1">{{ description }}</p>
     </div>
-    <div v-if="$slots.actions" class="flex items-center gap-2 shrink-0">
+    <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2 max-w-full sm:shrink-0">
       <slot name="actions" />
     </div>
   </div>

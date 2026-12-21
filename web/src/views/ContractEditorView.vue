@@ -133,11 +133,11 @@ function editSnapshot(): string {
 
 const isDirty = computed(() => !!contract.value && editSnapshot() !== dirtySnapshot.value)
 
-async function save() {
-  if (!contract.value) return
+async function save(): Promise<boolean> {
+  if (!contract.value) return false
   if (contract.value.status !== 'draft' && missingRequired.value.length > 0) {
     noticeMsg.value = `还有必填字段未填：${missingRequired.value.map((f) => f.label).join('、')}`
-    return
+    return false
   }
   saving.value = true
   errorMsg.value = ''
@@ -157,13 +157,31 @@ async function save() {
       setTimeout(() => {
         noticeMsg.value = ''
       }, 2000)
-    } else {
-      errorMsg.value = res.data?.message || '保存失败'
+      return true
     }
+    errorMsg.value = res.data?.message || '保存失败'
   } catch (err: any) {
     errorMsg.value = err.response?.data?.message || '保存失败'
   } finally {
     saving.value = false
+  }
+  return false
+}
+
+// 转入合同档案：有未保存修改先保存，成功才跳转并带入标题/签订日期/备注
+const archiving = ref(false)
+
+async function goArchive() {
+  if (!contract.value || archiving.value) return
+  archiving.value = true
+  try {
+    if (isDirty.value) {
+      const ok = await save()
+      if (!ok) return
+    }
+    await router.push(`/admin/contract-archives?from_contract=${contract.value.id}`)
+  } finally {
+    archiving.value = false
   }
 }
 
@@ -320,7 +338,10 @@ onMounted(() => {
           <select v-model="contract.status" class="input-field !w-auto !py-2 text-sm">
             <option v-for="(label, key) in CONTRACT_STATUS_LABELS" :key="key" :value="key">{{ label }}</option>
           </select>
-          <button class="btn-ghost" @click="print">打印 / PDF</button>
+          <button class="btn-ghost whitespace-nowrap" @click="print">打印 / PDF</button>
+          <button class="btn-ghost whitespace-nowrap" :disabled="archiving || saving" @click="goArchive">
+            {{ archiving ? '转入中…' : '转入合同档案' }}
+          </button>
           <button class="btn-brand" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</button>
         </template>
       </PageHeader>

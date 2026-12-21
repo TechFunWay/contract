@@ -58,24 +58,33 @@ type Contract struct {
 }
 
 func init() {
-	database.RegisterModels(&ContractTemplate{}, &Contract{}, &Product{}, &Customer{})
+	database.RegisterModels(&ContractTemplate{}, &Contract{}, &Product{}, &Customer{}, &ContractArchive{}, &ContractArchiveFile{})
 
 	// 名下仍有模板或合同的用户不可删除，避免留下悬空的业务数据。
 	database.RegisterUserDeleteGuard(func(db *gorm.DB, userID uint) (bool, error) {
-		var templates, contracts int64
+		var templates, contracts, archives int64
 		if err := db.Model(&ContractTemplate{}).Where("user_id = ?", userID).Count(&templates).Error; err != nil {
 			return false, err
 		}
 		if err := db.Model(&Contract{}).Where("user_id = ?", userID).Count(&contracts).Error; err != nil {
 			return false, err
 		}
-		return templates+contracts > 0, nil
+		if err := db.Model(&ContractArchive{}).Where("user_id = ?", userID).Count(&archives).Error; err != nil {
+			return false, err
+		}
+		return templates+contracts+archives > 0, nil
 	})
 	database.RegisterUserDeleteCleanup(func(db *gorm.DB, userID uint) error {
 		if err := db.Where("user_id = ?", userID).Delete(&Product{}).Error; err != nil {
 			return err
 		}
 		if err := db.Where("user_id = ?", userID).Delete(&Contract{}).Error; err != nil {
+			return err
+		}
+		if err := db.Where("user_id = ?", userID).Delete(&ContractArchiveFile{}).Error; err != nil {
+			return err
+		}
+		if err := db.Where("user_id = ?", userID).Delete(&ContractArchive{}).Error; err != nil {
 			return err
 		}
 		return db.Where("user_id = ?", userID).Delete(&ContractTemplate{}).Error
@@ -107,6 +116,16 @@ func setupRoutes(api *gin.RouterGroup, db *gorm.DB) {
 	api.PUT("/contract/contracts/:id", handleUpdateContract(db))
 	api.DELETE("/contract/contracts/:id", handleDeleteContract(db))
 	api.POST("/contract/contracts/:id/duplicate", handleDuplicateContract(db))
+
+	// 合同档案：录入已签合同（可带签署扫描件），与「我的合同」相互独立。
+	api.GET("/contract/archives", handleListArchives(db))
+	api.POST("/contract/archives", handleCreateArchive(db))
+	api.GET("/contract/archives/:id", handleGetArchive(db))
+	api.PUT("/contract/archives/:id", handleUpdateArchive(db))
+	api.DELETE("/contract/archives/:id", handleDeleteArchive(db))
+	api.POST("/contract/archives/:id/files", handleUploadArchiveFile(db))
+	api.GET("/contract/archives/:id/files/:fileId", handleGetArchiveFile(db))
+	api.DELETE("/contract/archives/:id/files/:fileId", handleDeleteArchiveFile(db))
 
 	// 产品库：常用产品信息存一次，录表格时自动带入。
 	api.GET("/contract/products", handleListProducts(db))

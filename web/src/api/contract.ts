@@ -264,3 +264,93 @@ export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
   select: '下拉选择',
   table: '表格',
 }
+
+// ---------- 合同档案（已签合同录入 + 签署扫描件） ----------
+
+export type ArchiveStatus = 'active' | 'completed' | 'terminated'
+
+export interface ArchiveSummary {
+  id: number
+  title: string
+  number: string
+  category: string
+  counterparty: string
+  amount_cents: number | null
+  sign_date: string | null
+  expire_date: string | null
+  status: ArchiveStatus
+  remark: string
+  source_contract_id: number | null
+  file_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface ArchiveFile {
+  id: number
+  name: string
+  mime_type: string
+  size: number
+  created_at: string
+}
+
+export interface ArchiveDetail extends ArchiveSummary {
+  files: ArchiveFile[]
+}
+
+export interface ArchivePayload {
+  title: string
+  number?: string
+  category?: string
+  counterparty?: string
+  amount_cents?: number | null
+  sign_date?: string | null
+  expire_date?: string | null
+  status?: ArchiveStatus
+  remark?: string
+  source_contract_id?: number | null
+}
+
+export const ARCHIVE_STATUS_LABELS: Record<ArchiveStatus, string> = {
+  active: '履行中',
+  completed: '已完成',
+  terminated: '已终止',
+}
+
+export function getArchives(params: { page?: number; pageSize?: number; keyword?: string; status?: string } = {}) {
+  return request.get('/api/contract/archives', { params })
+}
+
+export function getArchive(id: number | string) {
+  return request.get(`/api/contract/archives/${id}`)
+}
+
+export function createArchive(payload: ArchivePayload) {
+  return request.post('/api/contract/archives', payload)
+}
+
+export function updateArchive(id: number | string, payload: ArchivePayload) {
+  return request.put(`/api/contract/archives/${id}`, payload)
+}
+
+export function deleteArchive(id: number | string) {
+  return request.delete(`/api/contract/archives/${id}`)
+}
+
+export function uploadArchiveFile(id: number | string, file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post(`/api/contract/archives/${id}/files`, form, { timeout: 120000 })
+}
+
+export function deleteArchiveFile(id: number | string, fileId: number | string) {
+  return request.delete(`/api/contract/archives/${id}/files/${fileId}`)
+}
+
+export function fetchArchiveFile(id: number | string, fileId: number | string, download = false) {
+  return request.get(`/api/contract/archives/${id}/files/${fileId}`, {
+    params: download ? { download: 1 } : undefined,
+    responseType: 'blob',
+    timeout: 120000,
+  })
+}

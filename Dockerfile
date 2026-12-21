@@ -13,6 +13,9 @@ FROM golang:1.26-alpine AS backend-builder
 ARG VERSION
 ARG BUILD_TIME
 ARG GIT_COMMIT
+# Go 模块代理：默认官方 proxy.golang.org 在部分网络环境会超时，可用 --build-arg 换成可达镜像。
+ARG GOPROXY=https://goproxy.cn,direct
+ENV GOPROXY=${GOPROXY}
 # CGO（mattn/go-sqlite3）需要 C 编译器与 musl 头文件；git 供 GOPROXY 不可用时的 VCS 回退
 RUN apk add --no-cache gcc musl-dev git
 WORKDIR /app/server

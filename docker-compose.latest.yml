@@ -1,47 +1,111 @@
-# 部署文件（latest 自动更新，随发行产物分发）
-# 使用 latest 标签镜像，配合 Watchtower 自动拉取新版本并重启容器，保持始终最新。
+# =============================================================================
+# 合同管家 · Docker Compose 部署文件（latest + Watchtower 自动更新版）
+# =============================================================================
 #
-# 用法：
-#   cd release/<版本>
-#   docker compose -f docker-compose.latest.yml up -d
+# 【这个文件和固定版本的区别】
+#   本文件使用 latest 镜像，并多启动一个 Watchtower 容器，自动检查 Docker Hub 的新版本；
+#   发现新版后自动拉取并重启合同管家。适合想“装上后自动跟着新版走”的人。
+#   想稳一点、不自动升级：请用固定版本 docker-compose.v<版本>.yml / docker-compose.yml。
+#   注意：Watchtower 只负责升级容器，不会在升级前自动备份；重要数据请先在应用里手动备份。
 #
-# 镜像说明：
-#   - latest 模式需要镜像可从仓库拉取；本地构建的 latest 镜像不会自动更新，
-#     需先将 techfunways/contract:latest 推送到镜像仓库
+# 【完全没用过 Docker 的，按这 5 步做】
+#   1. 先装 Docker Desktop（Windows / macOS）或 Docker Engine + Compose（Linux），
+#      确认终端里 docker compose version 能输出版本号。
+#   2. 把本文件放在自己准备的一个文件夹里，用命令行进入这个文件夹。
+#   3. 执行：docker compose -f docker-compose.latest.yml pull
+#   4. 执行：docker compose -f docker-compose.latest.yml up -d
+#   5. 浏览器打开 http://localhost:8911 （改过 ports 左边端口就用你改的那个端口）。
+#   查看状态：docker compose -f docker-compose.latest.yml ps
+#   查看日志：docker compose -f docker-compose.latest.yml logs -f contract
+#   （下面写 docker compose 的命令时，都记得把 -f docker-compose.latest.yml 带上。）
 #
-# Watchtower 默认每 24 小时（86400 秒）检查一次更新，仅监控 techfunway-contract 容器，
-# 更新后自动清理旧镜像。调整检查频率请修改 watchtower 的 --interval 参数（单位：秒）。
+# 【数据放在哪里？（默认就在本文件旁边！）】
+#   默认把数据存在本文件同级的 data 文件夹：本文件在哪里，data 就在哪里。
+#   文件夹会在第一次 up -d 时自动创建；里面是数据库、上传文件和日志，请一起备份。
+#   - 保留数据升级：看下面 watchtower 的自动更新；想手动就 docker compose pull + up -d。
+#   - 彻底清空、重新开始（会丢掉全部数据，先备份！）：
+#       1) 先停掉服务：docker compose -f docker-compose.latest.yml down
+#       2) 删除本文件旁边的 data 文件夹（Windows 在文件管理器里删；macOS/Linux：rm -rf ./data）
+#       3) 再启动：docker compose -f docker-compose.latest.yml up -d
+#     注意：默认是绑定文件夹，docker compose down -v 不会删这个 data 文件夹；要手动删它。
+#   - 备份：登录应用后「系统管理 → 备份管理 → 全盘备份」。
+#   - 新版默认绑定目录 ./data；旧版曾用 Docker 命名卷（一般带项目目录前缀）contract-data，
+#     旧版本的数据还在旧卷里，想保留旧数据请先看下面的「旧版命名卷迁移」。
+#
+# 【旧版命名卷迁移（旧版用户才需要）】
+#   旧版 compose 用的是 Docker 命名卷（名字一般以项目目录名开头、以 _contract-data 结尾）；
+#   新版默认读写本文件旁的 ./data。想保留旧版数据：先在本文件目录 docker compose down，然后：
+#     docker volume ls | grep contract-data      # 先查出旧卷的完整名字
+#     docker run --rm -v <旧卷名>:/from -v "$PWD/data":/to alpine sh -c "cp -av /from/. /to/"
+#   Windows PowerShell 把 $PWD 换成当前目录完整路径，例如 D:/Docker/contract（路径用 / 也可）。
+#   然后 docker compose up -d。确认迁移成功后旧卷可自行 docker volume rm <旧卷名>。
+#   没有旧卷或不要旧数据：不用迁移，直接 up -d 就会新建空 ./data 文件夹。
+#
+# 【遇到问题】
+#   - 端口被占用（bind: address already in use）：把下面 ports 左边的 8911 改成 18911 等空端口。
+#   - 拉不到镜像：先确认能访问 Docker Hub，或看 docker compose pull 的报错。
+#   - 打不开页面：先 docker compose ps 看是否 Running，再 docker compose logs --tail 100 contract。
+#   - 升级后起不来：看 docker compose logs contract；重要数据建议先手动备份再用 latest。
+#   - 本文件里 # 开头都是注释，Docker 会忽略；要启用某条被注释的配置，删掉行首的“# ”。
+# =============================================================================
+
+# 本文件要启动的容器服务列表（下面两个缩进块：contract 主程序 + watchtower 自动更新器）。
 services:
-  techfunway-contract:
+  contract:
+    # latest 标签镜像：一直跟着仓库最新版；自动更新交给下面的 watchtower。
     image: techfunways/contract:latest
+
+    # 容器名字，在 Docker Desktop 和 docker ps 里看到的就是它。同机不能和别的容器重名。
     container_name: techfunway-contract
+
+    # 端口映射 "宿主机端口:容器内端口"。
+    # 左边是浏览器访问用端口，可以改；右边是容器里的应用端口，默认 8911，通常不要动。
+    # 左边被占用就改成 "18911:8911"：浏览器访问 http://localhost:18911。
     ports:
       - "8911:8911"
+
+    # 数据绑定挂载 "宿主机文件夹:容器内目录"。
+    # 默认挂本文件同级的 ./data 文件夹（Docker 会自动创建），数据库、上传文件和日志都在这里。
+    # 删除本文件旁边的 data 文件夹并重启，就是全新空数据；升级时别删它。
+    # 右边 /app/data 必须和 environment 的 DATA_DIR 一致，一般不要改。
     volumes:
-      # 数据库、上传文件、日志和配置均持久化在此卷中。
-      - contract-data:/app/data
+      - ./data:/app/data
+
+    # 环境变量（KEY=值）。默认值已写在下边，一般不用改。
     environment:
+      # 运行日志模式：release = 正式使用（默认，推荐）；debug = 排查问题用，日志更详细。
       - ENV=release
+
+      # 容器内的数据目录。必须和上面 volumes 的右侧（/app/data）一致；一般不要改。
       - DATA_DIR=/app/data
-      # device-type=docker 仅用于匿名统计的平台分布；DISABLE_STATS=1 可完全关闭上报
+
+    # 容器启动时传给可执行文件的参数（一行数组，逐项是一个参数）。
+    # -data-dir 与上面的 DATA_DIR / volumes 右侧必须一致；-web-dir 是镜像自带的前端目录，别改。
+    # -device-type docker 只用于匿名统计的平台分布；不想上报可在末尾再加一个 "-disable-stats"。
     command: ["-data-dir", "/app/data", "-web-dir", "./static/dist", "-device-type", "docker"]
+
+    # 容器退出后自动重启：unless-stopped = 除非你手动停止，否则总是自动重启（推荐）。
+    # 不想自动重启可改 no。
     restart: unless-stopped
 
   # Watchtower：监控合同管家容器，发现新镜像自动拉取并滚动重启。
   watchtower:
     # 镜像用 nickfedor/watchtower 而不是 containrrr/watchtower：后者已停止维护，
-    # 最后的镜像停在 2023-11（Docker API 1.25），在 Docker 24+ 上会一直报
-    # 「client version 1.25 is too old. Minimum supported API version is 1.40」
-    # 并无限重启（2026-12-02 实测）。nickfedor 是原项目的活跃分支，已适配新 API。
+    # 旧版 Docker API 在 Docker 24+ 上会无限重启。nickfedor 是原项目的活跃分支。
     image: nickfedor/watchtower:latest
+
+    # Watchtower 自己的容器名。在 docker ps 里看到的就是它；同机不能重名。
     container_name: techfunway-contract-watchtower
+
+    # 把宿主机的 Docker 控制套接字交给 Watchtower，让它能拉镜像、停启容器。
+    # 这是权限很高的挂载，只应在本机使用；一般不要改。
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    # --cleanup：更新后删除旧镜像
-    # --interval 86400：检查间隔（秒），86400 = 24 小时
-    # techfunway-contract：仅监控该容器，不影响宿主机上其他容器
-    command: --cleanup --interval 86400 techfunway-contract
-    restart: unless-stopped
 
-volumes:
-  contract-data:
+    # Watchtower 的启动参数（一行命令，逐项说明）：
+    # --cleanup：更新后删除旧镜像；--interval 86400：每 86400 秒（24 小时）检查一次；
+    # techfunway-contract：只监控这个容器，不碰宿主机上的其他容器。
+    command: --cleanup --interval 86400 techfunway-contract
+
+    # Watchtower 退出后自动重启：unless-stopped = 除非手动停止，否则总是自动重启。
+    restart: unless-stopped

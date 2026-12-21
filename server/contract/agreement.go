@@ -259,7 +259,15 @@ func handleDeleteContract(db *gorm.DB) gin.HandlerFunc {
 			response.ErrorNotFound(c, "合同不存在")
 			return
 		}
-		if err := db.Delete(&contract).Error; err != nil {
+		if err := db.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Delete(&contract).Error; err != nil {
+				return err
+			}
+			// 合同被删后，档案里的「来源合同」不再指向一份不存在的合同。
+			return tx.Model(&ContractArchive{}).
+				Where("user_id = ? AND source_contract_id = ?", currentUserID(c), contract.ID).
+				Update("source_contract_id", nil).Error
+		}); err != nil {
 			response.ErrorInternal(c, "删除合同失败")
 			return
 		}
