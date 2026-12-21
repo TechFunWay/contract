@@ -9,7 +9,7 @@ import (
 )
 
 type Config struct {
-	Port               int
+	Port int
 	// Host 是服务监听地址：空或 0.0.0.0 表示全部接口（与历史行为一致，双栈通配），
 	// 其余地址（如 127.0.0.1）只监听指定接口；由 setup 向导与 -host 参数传入。
 	Host               string
@@ -50,7 +50,7 @@ var C Config
 
 func Parse() Config {
 	flag.IntVar(&C.Port, "port", 8911, "服务监听端口（环境变量 PORT）")
-	flag.StringVar(&C.Host, "host", "", "服务监听地址，空或 0.0.0.0 表示全部接口（环境变量 HOST）")
+	flag.StringVar(&C.Host, "host", "", "监听地址：留空=仅本机回环+局域网 IPv4（不监听 IPv6 全地址）；0.0.0.0=全部地址（含 IPv6，公网可达）；127.0.0.1=仅本机（环境变量 HOST）")
 	flag.StringVar(&C.DataDir, "data-dir", "./data", "数据目录：数据库、上传文件、日志（环境变量 DATA_DIR）")
 	flag.StringVar(&C.WebDir, "web-dir", "./", "前端静态文件目录")
 	flag.StringVar(&C.UploadDir, "upload-dir", "", "上传文件目录（默认 <data-dir>/uploads）")
@@ -220,6 +220,9 @@ func PrintHelp() {
 启动参数:
   -port int
         服务监听端口（默认 8911，环境变量 PORT）
+  -host string
+        监听地址：留空=只绑本机回环 127.0.0.1 与局域网 IPv4 地址（不监听 IPv6 全地址）；
+        0.0.0.0 = 全部地址（含 IPv6，公网可达）；127.0.0.1 = 仅本机；环境变量 HOST
   -data-dir string
         数据目录，存放数据库、上传文件与日志（默认 "./data"，环境变量 DATA_DIR）
   -web-dir string
@@ -256,7 +259,7 @@ func PrintHelp() {
         显示本帮助
 
 环境变量:
-  PORT、DATA_DIR、DB_PATH、ENV、RATE_LIMIT、CORS_ORIGIN、LOG_RETENTION_DAYS、
+  PORT、HOST、DATA_DIR、DB_PATH、ENV、RATE_LIMIT、CORS_ORIGIN、LOG_RETENTION_DAYS、
   LOG_CONSOLE、DEVICE_TYPE、DISABLE_STATS
   环境变量的优先级高于启动参数。
 

@@ -12,7 +12,7 @@
     "tag_prefix": "techfunway-contract"
   },
   "fnos": {
-    "os_min_version": "1.0.0",
+    "os_min_version": "1.1.3100",
     "service_port": 8911,
     "ctl_stop": true,
     "checkport": false,

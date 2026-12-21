@@ -16,10 +16,10 @@ import (
 
 	"smallgo/server/auth"
 	"smallgo/server/config"
-	"smallgo/server/database"
 	_ "smallgo/server/contract"
-	"smallgo/server/sysconfig"
+	"smallgo/server/database"
 	"smallgo/server/middleware"
+	"smallgo/server/sysconfig"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -476,6 +476,7 @@ func TestFnOSListensOnPortAndGatewaySocket(t *testing.T) {
 	}
 	listeners, err := listen(config.Config{
 		Port:          0,
+		Host:          "127.0.0.1",
 		FnOSApp:       true,
 		GatewaySocket: socket,
 		GatewayPrefix: "/app/techfunway-contract",
