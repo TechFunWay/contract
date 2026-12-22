@@ -47,8 +47,9 @@ export const useAuthStore = defineStore('auth', () => {
   let initPromise: Promise<void> | null = null
 
   // 网关域上的登录态来自网关注入的 X-Trim-* 身份（服务端解析成已绑定的应用
-  // 账号），此时本地没有也不需要有 JWT；直连端口仍然靠 token。所以判断登录态只
-  // 看有没有用户，token 只决定「要不要往请求里带」。
+  // 账号）或账密登录种下的应用会话 cookie（HttpOnly，Path=网关前缀）；此时
+  // 本地没有也不需要有 JWT；直连端口仍然靠 token。所以判断登录态只看有没有
+  // 用户，token 只决定「要不要往请求里带」。
   const isAuthenticated = computed(() => !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
 
