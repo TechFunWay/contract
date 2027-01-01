@@ -714,7 +714,7 @@ func TestAuditLogRecordsSuccessfulAuthenticatedWrite(t *testing.T) {
 }
 
 // TestRegisterErrorCodeContract locks in the documented error-code mapping
-// documented API contract: user-exists → HTTP 409 code 1001, register
+// contract: user-exists → HTTP 409 code 1001, register
 // disabled → HTTP 403 code 1003. A previous version regressed this contract
 // by string-matching English error messages that lived in a different
 // package than the (Chinese) sentinels — this test fails the moment that

@@ -77,7 +77,9 @@ body {
   /* Page-level container — uses the full available width so authenticated
      views (especially tables) don't waste space once a sidebar is present. */
   .page-container {
-    @apply w-full space-y-4 sm:space-y-6;
+    /* 底部留白：右下角的「支持作者」悬浮按钮是 fixed 定位，滚到底时会把
+       最后一行的操作按钮压住，留出 72px 让它压不到实际内容。 */
+    @apply w-full space-y-4 sm:space-y-6 pb-20 sm:pb-24;
   }
 
   /* Premium gradient button with a light sweep on hover */

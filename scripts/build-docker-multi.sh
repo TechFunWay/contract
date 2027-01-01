@@ -38,6 +38,17 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 1
 fi
 
+# 用 daemon 内置 buildkit（builder 名叫 default）出 OCI 归档。这个 builder 只属于
+# `default` context：机器上装了 OrbStack / colima 之类并把它设成当前 context 时，
+# buildx 就在当前 context 里找 builder，报
+#   ERROR: use `docker --context=default buildx` to switch to context "default"
+# 于是显式把 docker 命令钉到 default context（它通常也指向同一个 daemon socket）。
+# 2027-01-01 合同管家发版实测踩到。
+DOCKER="docker"
+if [ "$(docker context show 2>/dev/null || true)" != "default" ] && docker --context default version >/dev/null 2>&1; then
+  DOCKER="docker --context default"
+fi
+
 mkdir -p "$OUTPUT_DIR"
 if [ "${SKIP_OCI}" != "1" ]; then
   rm -f "$OUTPUT_FILE"
@@ -50,8 +61,8 @@ fi
 echo "Materializing base images for linux/amd64 + linux/arm64..."
 for ARCH in amd64 arm64; do
   for BASE_IMAGE in node:20-alpine golang:1.26-alpine alpine:3.20; do
-    docker run --platform "linux/${ARCH}" --rm "${BASE_IMAGE}" true >/dev/null 2>&1 \
-      || docker pull --platform "linux/${ARCH}" "${BASE_IMAGE}" >/dev/null
+    $DOCKER run --platform "linux/${ARCH}" --rm "${BASE_IMAGE}" true >/dev/null 2>&1 \
+      || $DOCKER pull --platform "linux/${ARCH}" "${BASE_IMAGE}" >/dev/null
   done
 done
 
@@ -60,7 +71,7 @@ done
 if [ "${SKIP_OCI}" != "1" ]; then
   echo "Building ${IMAGE}:${VERSION_TAG} for linux/amd64,linux/arm64..."
   echo "Writing local OCI image archive (no registry push): ${OUTPUT_FILE}"
-  docker buildx build \
+  $DOCKER buildx build \
     --builder default \
     --platform linux/amd64,linux/arm64 \
     --build-arg "VERSION=${VERSION}" \
@@ -77,7 +88,7 @@ fi
 # PUSH=1：把同一份 amd64+arm64 合并 manifest 推到 Docker Hub
 if [ "${PUSH}" = "1" ]; then
   echo "Pushing ${IMAGE}:${VERSION_TAG} and ${IMAGE}:latest (linux/amd64 + linux/arm64)..."
-  docker buildx build \
+  $DOCKER buildx build \
     --builder default \
     --platform linux/amd64,linux/arm64 \
     --build-arg "VERSION=${VERSION}" \

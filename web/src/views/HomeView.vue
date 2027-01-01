@@ -7,7 +7,7 @@
       <div class="relative">
         <p class="text-white/80 text-[11px] sm:text-sm font-medium">{{ greeting }}，欢迎回来 👋</p>
         <h1 class="text-lg sm:text-2xl font-extrabold text-white mt-1">{{ authStore.user?.username || '用户' }}</h1>
-        <p class="text-white/80 text-[12px] sm:text-base mt-1.5 sm:mt-2 max-w-xl leading-relaxed">{{ authStore.siteTitle }} —— 把常用合同沉淀为模板，填表即得，一键打印导出 PDF；已签合同录入合同档案，扫描件上传、履约与到期一目了然。</p>
+        <p class="text-white/80 text-[12px] sm:text-base mt-1.5 sm:mt-2 max-w-xl leading-relaxed">{{ authStore.siteTitle }} —— 把常用合同沉淀为模板，填表即得，一键打印、导出 PDF 或 Word；已签合同录入合同档案，扫描件上传、履约与到期一目了然。</p>
         <div class="flex flex-wrap gap-2 sm:gap-3 mt-3 sm:mt-5">
           <RouterLink to="/admin/contract-templates" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-lg sm:rounded-xl bg-white text-brand-700 text-[13px] sm:text-sm font-semibold hover:bg-white/90 active:scale-[0.98] transition-all">
             管理模板
@@ -98,6 +98,6 @@ const steps = [
   '设计正文并插入字段占位符',
   '保存为合同模板',
   '从模板生成合同并填写',
-  '打印导出 PDF，已签合同录入合同档案归档',
+  '打印或导出 PDF / Word，已签合同录入合同档案归档',
 ]
 </script>

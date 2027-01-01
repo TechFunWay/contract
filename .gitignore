@@ -25,6 +25,12 @@ web/dist/
 # Compiled frontend served by the backend (run `make build-frontend` to regenerate)
 server/static/dist/
 
+# Agent / IDE side artifacts (kept out of git)
+.omo/
+.playwright-mcp/
+memory/
+.opencode/
+
 # Build output
 dev/
 build/
@@ -58,3 +64,6 @@ Thumbs.db
 tmp/*
 !tmp/.gitkeep
 
+# AI 工具本地目录
+.zcode/
+.mimocode/

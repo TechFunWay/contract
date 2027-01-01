@@ -1,8 +1,8 @@
 {
   "appname": "techfunway-contract",
   "display_name": "合同管家",
-  "version": "0.5.0",
-  "desc": "合同管家 — 自定义模板生成合同，支持导出打印 PDF",
+  "version": "0.6.0",
+  "desc": "合同管家 — 自定义模板生成合同，支持打印、导出 PDF 与 Word",
   "author": "TechFunWay",
   "website": "https://techfunway.wycto.cn",
   "port": 8911,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ---- 飞牛打包签名 ----
+# ---- 飞牛打包签名（与桌面三平台包使用同一份签名密钥）----
 # 有开发者证书 -> 签名打包；无证书 -> --nosign 打调试包(不能上架)；旧版 fnpack 无 cert 子命令 -> 原样构建。
 fnpack_build() {
   if ! fnpack cert --help >/dev/null 2>&1; then
@@ -35,7 +35,8 @@ if not ok:
     sys.exit('错误：os_min_version=%s 低于统一网关要求的 1.1.3100，飞牛上架会被审核驳回' % (v or '缺失'))
 FNOSOSMINGATE
 
-# Go/zig 的默认缓存目录可能不可写，统一落到上级临时工具目录。
+# DSH 会把 HOME 重定向到内网仓库，Go/zig 的默认缓存目录可能不可写。
+# 与 build-all.sh 保持一致，显式落到本机工具目录下。
 export GOCACHE="${GOCACHE:-$ROOT_DIR/../tmp/tools/go-build-cache}"
 export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$ROOT_DIR/../tmp/tools/zig-cache}"
 export ZIG_LOCAL_CACHE_DIR="${ZIG_LOCAL_CACHE_DIR:-$ROOT_DIR/../tmp/tools/zig-cache-local}"

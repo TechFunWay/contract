@@ -163,12 +163,12 @@
           <button class="shrink-0 text-muted-foreground hover:text-foreground text-base leading-none px-0.5" title="关闭" @click="supportStore.dismissUpdateBanner()">×</button>
         </div>
 
-        <!-- 赞赏横幅（管理员，每个版本一次）：文案压成一行，手机端也不换行 -->
-        <div v-if="supportStore.bannerVisible" class="mb-2 sm:mb-3 flex items-center gap-2 rounded-lg sm:rounded-xl border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 sm:px-3 sm:py-2">
-          <span class="min-w-0 flex-1 truncate text-[11px] sm:text-[13px] text-foreground">
-            ❤ <button class="font-semibold text-brand-600 dark:text-brand-300 hover:underline" @click="supportStore.open()">支持作者</button><span class="hidden sm:inline">（不支持也不影响使用）</span><span class="sm:hidden">，不支持也不影响使用</span>。
+        <!-- 赞赏横幅只在首页显示（超级管理员，每个版本一次）：文案压成一行，手机端也不换行；已支持当前版本或关闭后隐藏，升级后重新出现 -->
+        <div v-if="isHome && authStore.isSuperAdmin && supportStore.bannerVisible" class="mb-2 sm:mb-3 flex items-center gap-2 rounded-lg sm:rounded-xl border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 sm:px-3 sm:py-2">
+          <span class="min-w-0 flex-1 text-[11px] sm:text-[13px] text-foreground">
+            ❤ <button class="font-semibold text-brand-600 dark:text-brand-300 hover:underline" @click="supportStore.open()">支持作者</button>（不支持也不影响使用）。
           </span>
-          <button class="shrink-0 text-muted-foreground hover:text-foreground text-base leading-none px-0.5" title="关闭" @click="supportStore.dismissBanner()">×</button>
+          <button class="shrink-0 text-muted-foreground hover:text-foreground text-lg leading-none px-1" title="关闭" @click="supportStore.dismissBanner()">×</button>
         </div>
 
         <RouterView v-slot="{ Component }">
@@ -179,8 +179,20 @@
       </main>
     </div>
 
+    <!-- 未支持时始终保留手动入口：首页横幅显示以外（其他页面、关闭或打开弹窗后）显示固定支持按钮，不占文档流高度 -->
+    <button
+      v-if="authStore.isSuperAdmin && !supportStore.donateSupported && !(isHome && supportStore.bannerVisible)"
+      type="button"
+      class="fixed right-4 bottom-20 lg:bottom-6 z-40 inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-surface/95 px-3 py-1.5 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:bg-surface"
+      title="支持作者"
+      aria-label="支持作者"
+      @click="supportStore.open()"
+    >
+      <span aria-hidden="true">❤</span>支持作者
+    </button>
+
     <!-- 赞赏支持弹窗（安全问题引导优先，让位不渲染） -->
-    <SupportModal v-if="!showSecurityModal" />
+    <SupportModal v-if="!showSecurityModal && authStore.isSuperAdmin" />
 
     <!-- Security question prompt -->
     <Modal v-model="showSecurityModal" title="设置安全问题" :closable="false">
@@ -220,6 +232,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
 const supportStore = useSupportStore()
+const isHome = computed(() => route.path === '/admin')
 const sidebarOpen = ref(false)
 const menuOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
@@ -235,7 +248,7 @@ onMounted(async () => {
   } catch {}
   // 赞赏提示与新版本检查：仅管理员可见（store 内部只对管理员生效）
   await authStore.init()
-  supportStore.init(authStore.isAdmin)
+  supportStore.init(authStore.isSuperAdmin)
 
   fnosSessionTimer = window.setInterval(checkFnOSSession, FNOS_SESSION_POLL_MS)
 })

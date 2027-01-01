@@ -117,6 +117,9 @@ func setupRoutes(api *gin.RouterGroup, db *gorm.DB) {
 	api.DELETE("/contract/contracts/:id", handleDeleteContract(db))
 	api.POST("/contract/contracts/:id/duplicate", handleDuplicateContract(db))
 
+	// 合同导出 docx：把渲染好的正文写成 Word 文档，与「打印 / PDF」同版式。
+	api.GET("/contract/contracts/:id/docx", handleExportContractDocx(db))
+
 	// 合同档案：录入已签合同（可带签署扫描件），与「我的合同」相互独立。
 	api.GET("/contract/archives", handleListArchives(db))
 	api.POST("/contract/archives", handleCreateArchive(db))

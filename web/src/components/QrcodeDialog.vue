@@ -2,8 +2,8 @@
   <Teleport to="body">
     <Transition name="modal">
       <div v-if="modelValue" class="fixed inset-0 z-50 flex items-center justify-center" @click.self="handleClose">
-        <div class="absolute inset-0 bg-black bg-opacity-50"></div>
-        <div class="relative dialog-panel p-6 w-full max-w-sm mx-4">
+        <div class="absolute inset-0 bg-black bg-opacity-50 pointer-events-none"></div>
+        <div class="z-10 relative dialog-panel p-6 w-full max-w-sm mx-4">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-bold text-foreground">二维码</h3>
             <button @click="handleClose" class="text-muted-foreground hover:text-foreground transition-colors">

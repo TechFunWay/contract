@@ -52,6 +52,8 @@ export const useAuthStore = defineStore('auth', () => {
   // 用户，token 只决定「要不要往请求里带」。
   const isAuthenticated = computed(() => !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
+  // 首次注册的超级管理员（管理员账号中 id 最小的首位账号，即 id=1）
+  const isSuperAdmin = computed(() => user.value?.role === 'admin' && Number(user.value?.id) === 1)
 
   function clearLocalSession() {
     token.value = ''
@@ -264,5 +266,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { token, user, requireLogin, allowRegister, setupRequired, siteTitle, hasSecurityQuestions, securityPromptDismissed, servicePort, fnosGatewayEntry, fnosApp, sessionSource, followsFnOSSession, isAuthenticated, isAdmin, init, resetInit, setToken, setUser, endSession, logout, dropIfFnOSSessionGone, checkSetupRequired, dismissSecurityPrompt, refreshSecurityQuestions }
+  return { token, user, requireLogin, allowRegister, setupRequired, siteTitle, hasSecurityQuestions, securityPromptDismissed, servicePort, fnosGatewayEntry, fnosApp, sessionSource, followsFnOSSession, isAuthenticated, isAdmin, isSuperAdmin, init, resetInit, setToken, setUser, endSession, logout, dropIfFnOSSessionGone, checkSetupRequired, dismissSecurityPrompt, refreshSecurityQuestions }
 })

@@ -7,11 +7,13 @@ import {
   CONTRACT_STATUS_LABELS,
   deleteContract,
   duplicateContract,
+  exportContractDocx,
   getContracts,
   type ContractStatus,
   type ContractSummary,
 } from '../api/contract'
 import { openAppPage } from '../utils/app-url'
+import { docxFileName, blobErrorMessage, saveBlob } from '../utils/download'
 
 const router = useRouter()
 
@@ -33,6 +35,8 @@ const statusTabs: { value: string; label: string }[] = [
 
 const deleteTarget = ref<ContractSummary | null>(null)
 const deleteVisible = ref(false)
+// 正在导出 Word 的合同 ID：防重复点击，也让按钮显示导出中。
+const exportingId = ref<number | null>(null)
 
 const statusBadge: Record<ContractStatus, string> = {
   draft: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
@@ -115,6 +119,23 @@ function printContract(contract: ContractSummary) {
   }
 }
 
+// 导出 Word（docx）：与「打印 / PDF」同一份渲染快照，版式按打印页还原。
+async function exportWord(contract: ContractSummary) {
+  if (exportingId.value !== null) {
+    return
+  }
+  exportingId.value = contract.id
+  errorMsg.value = ''
+  try {
+    const res = await exportContractDocx(contract.id)
+    saveBlob(res.data as Blob, docxFileName(contract.title))
+  } catch (err: any) {
+    errorMsg.value = await blobErrorMessage(err, '导出 Word 失败，请稍后重试')
+  } finally {
+    exportingId.value = null
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -168,11 +189,19 @@ onMounted(load)
               · {{ new Date(contract.updated_at).toLocaleString('zh-CN') }}
             </p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button class="btn-ghost !px-3 !py-2 text-xs" @click="router.push(`/admin/contract-contracts/${contract.id}`)">填写</button>
-            <button class="btn-ghost !px-3 !py-2 text-xs" @click="printContract(contract)">打印 / PDF</button>
-            <button class="btn-ghost !px-3 !py-2 text-xs" @click="copyContract(contract)">复制</button>
-            <button class="text-xs text-red-500 hover:underline px-2" @click="deleteTarget = contract; deleteVisible = true">删除</button>
+          <!-- 操作按钮：手机端 6 个按钮排不下，整体换行成两排，按钮内文字不竖排断行 -->
+          <div class="flex w-full flex-wrap items-center justify-end gap-1.5 sm:w-auto">
+            <button class="btn-ghost !px-2 sm:!px-3 !py-2 text-xs whitespace-nowrap" @click="router.push(`/admin/contract-contracts/${contract.id}`)">填写</button>
+            <button class="btn-ghost !px-2 sm:!px-3 !py-2 text-xs whitespace-nowrap" @click="printContract(contract)">打印 / PDF</button>
+            <button
+              class="btn-ghost !px-2 sm:!px-3 !py-2 text-xs whitespace-nowrap"
+              :disabled="exportingId !== null"
+              @click="exportWord(contract)"
+            >
+              {{ exportingId === contract.id ? '导出中…' : '导出 Word' }}
+            </button>
+            <button class="btn-ghost !px-2 sm:!px-3 !py-2 text-xs whitespace-nowrap" @click="copyContract(contract)">复制</button>
+            <button class="text-xs text-red-500 hover:underline px-2 whitespace-nowrap" @click="deleteTarget = contract; deleteVisible = true">删除</button>
           </div>
         </li>
       </ul>

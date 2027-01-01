@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { getContract, type ContractDetail } from '../api/contract'
+import { exportContractDocx, getContract, type ContractDetail } from '../api/contract'
+import { docxFileName, blobErrorMessage, saveBlob } from '../utils/download'
 
 // 独立打印页：A4 版式只呈现合同正文（服务端渲染快照 rendered），打印或
 // "另存为 PDF" 由浏览器打印完成（@media print 隐藏界面元素）。
@@ -54,6 +55,25 @@ function goBack() {
     window.close()
   }
 }
+
+// 导出 Word：与这一页看到的正文、版式一致（服务端按打印页 CSS 写成 docx）。
+const exporting = ref(false)
+
+async function exportWord() {
+  if (!contract.value || exporting.value) {
+    return
+  }
+  exporting.value = true
+  notice.value = ''
+  try {
+    const res = await exportContractDocx(contract.value.id)
+    saveBlob(res.data as Blob, docxFileName(contract.value.title))
+  } catch (err: any) {
+    notice.value = await blobErrorMessage(err, '导出 Word 失败，请稍后重试')
+  } finally {
+    exporting.value = false
+  }
+}
 </script>
 
 <template>
@@ -61,7 +81,10 @@ function goBack() {
     <div class="print-toolbar no-print sticky top-0 z-10 bg-surface/95 dark:bg-surface/80 backdrop-blur border-b border-border px-4 py-2.5 flex items-center gap-3">
       <button class="btn-ghost !px-3 !py-1.5 text-sm" @click="goBack">返回</button>
       <span class="text-sm text-muted-foreground truncate flex-1 text-center">{{ contract?.title }}</span>
-      <button class="btn-brand !px-4 !py-1.5 text-sm" @click="print">打印 / 导出 PDF</button>
+      <button class="btn-ghost !px-3 !py-1.5 text-sm whitespace-nowrap" :disabled="exporting || !contract" @click="exportWord">
+        {{ exporting ? '导出中…' : '导出 Word' }}
+      </button>
+      <button class="btn-brand !px-4 !py-1.5 text-sm whitespace-nowrap" @click="print">打印 / 导出 PDF</button>
     </div>
 
     <div

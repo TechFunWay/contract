@@ -43,7 +43,7 @@
                     class="w-[200px] h-auto rounded-lg border border-border bg-white p-1.5 shadow-card cursor-zoom-in"
                     @click="qrZoom = true"
                   />
-                  <span class="block mt-0.5 text-[10px] text-muted-foreground">微信扫码赞赏 · 点按放大</span>
+                  <span class="block mt-0.5 text-[10px] text-muted-foreground">微信扫码赞赏</span>
                 </div>
               </div>
 
@@ -80,7 +80,7 @@
       <div class="flex min-h-full items-center justify-center p-4">
         <div class="relative surface rounded-2xl shadow-card w-full max-w-[300px] p-4 text-center" @click.stop>
           <h4 class="text-sm font-bold text-foreground">填写赞赏金额</h4>
-          <p class="mt-1 text-[11px] text-muted-foreground">仅用于统计，不做支付核验</p>
+          <p class="mt-1 text-[11px] text-muted-foreground">金额仅用于自愿统计，不做支付核验。</p>
           <div class="mt-2.5 flex flex-wrap justify-center gap-1.5">
             <button
               v-for="p in presets"
@@ -107,7 +107,7 @@
           <p v-if="amount === 0" class="mt-1.5 text-[11px] text-amber-500">未填写将以 0 元上报</p>
           <p v-if="support.errorText" class="mt-1.5 text-xs text-destructive">{{ support.errorText }}</p>
           <div class="mt-3 flex gap-2">
-            <button class="btn-ghost flex-1 text-sm py-1.5" :disabled="support.sending" @click="closeAmount">返回</button>
+            <button class="btn-ghost flex-1 text-sm py-1.5" :disabled="support.sending" @click="closeAmount">取消</button>
             <button class="btn-brand flex-1 text-sm py-1.5" :disabled="support.sending" @click="confirmAmount">
               {{ support.sending ? '发送中…' : '确定' }}
             </button>
@@ -133,6 +133,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useSupportStore } from '../stores/support'
+import { showSupportThanks } from '../utils/support-thanks'
 import donateQr from '../assets/donate-wechat.png'
 
 const support = useSupportStore()
@@ -178,8 +179,10 @@ function closeAmount() {
   resetAmount()
 }
 
-function confirmAmount() {
+async function confirmAmount() {
   if (support.sending) return
-  void support.confirmSupported(amount.value || 0)
+  const paidAmount = amount.value || 0
+  const ok = await support.confirmSupported(paidAmount)
+  if (ok) showSupportThanks(paidAmount)
 }
 </script>

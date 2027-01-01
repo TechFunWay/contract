@@ -250,6 +250,13 @@ export function importDocxTemplate(file: File) {
   return request.post('/api/contract/templates/import-docx', form)
 }
 
+// ---------- 合同导出 docx ----------
+
+// 导出 Word：走 blob 请求，下载要带鉴权头，普通 <a href> 会 401。
+export function exportContractDocx(id: number | string) {
+  return request.get<Blob>(`/api/contract/contracts/${id}/docx`, { responseType: 'blob' })
+}
+
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
   draft: '草稿',
   active: '生效',

@@ -74,7 +74,7 @@ export const useThemeStore = defineStore('theme', () => {
     apply()
   }
 
-  // 3-state cycle. Components should call this so
+  // 3-state cycle is documented in the project design notes. Components should call this so
   // the cycle stays in one place.
   function toggle() {
     const next: ThemeMode = mode.value === 'dark'

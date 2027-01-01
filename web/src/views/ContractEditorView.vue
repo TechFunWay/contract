@@ -8,6 +8,7 @@ import ContractPreview from '../components/contract/ContractPreview.vue'
 import {
   CONTRACT_STATUS_LABELS,
   createContract,
+  exportContractDocx,
   getContract,
   getTemplates,
   updateContract,
@@ -18,6 +19,7 @@ import {
 } from '../api/contract'
 import { amountToCnyUppercase } from '../utils/cny-money'
 import { openAppPage } from '../utils/app-url'
+import { docxFileName, blobErrorMessage, saveBlob } from '../utils/download'
 
 const route = useRoute()
 const router = useRouter()
@@ -261,6 +263,26 @@ function print() {
   }
 }
 
+// 导出 Word（docx）：内容取已保存的 rendered 快照，所以先保存再导出，避免导出的
+// 是上一次保存的版本——页面上的改动只在「保存」时落库。
+const exporting = ref(false)
+
+async function exportWord() {
+  if (!contract.value || exporting.value) {
+    return
+  }
+  exporting.value = true
+  errorMsg.value = ''
+  try {
+    const res = await exportContractDocx(contract.value.id)
+    saveBlob(res.data as Blob, docxFileName(contract.value.title))
+  } catch (err: any) {
+    errorMsg.value = await blobErrorMessage(err, '导出 Word 失败，请稍后重试')
+  } finally {
+    exporting.value = false
+  }
+}
+
 // 同组件实例复用（新建 → 跳转详情只变路由参数）时重新加载。
 watch(
   () => route.params.id,
@@ -339,6 +361,9 @@ onMounted(() => {
             <option v-for="(label, key) in CONTRACT_STATUS_LABELS" :key="key" :value="key">{{ label }}</option>
           </select>
           <button class="btn-ghost whitespace-nowrap" @click="print">打印 / PDF</button>
+          <button class="btn-ghost whitespace-nowrap" :disabled="exporting" @click="exportWord">
+            {{ exporting ? '导出中…' : '导出 Word' }}
+          </button>
           <button class="btn-ghost whitespace-nowrap" :disabled="archiving || saving" @click="goArchive">
             {{ archiving ? '转入中…' : '转入合同档案' }}
           </button>

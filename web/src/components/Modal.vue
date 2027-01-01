@@ -2,7 +2,7 @@
   <Teleport to="body">
     <Transition name="modal">
       <div v-if="modelValue" class="fixed inset-0 z-50 flex items-center justify-center" @click.self="handleClose">
-        <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+        <div class="absolute inset-0 bg-black bg-opacity-50 pointer-events-none"></div>
         <div
           class="relative dialog-panel p-6 w-full mx-4 max-h-[90vh] overflow-auto"
           :class="wide ? 'max-w-5xl' : 'max-w-lg'"
@@ -23,13 +23,13 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: boolean
   title?: string
   closable?: boolean
   // 可选的宽尺寸（详情页文件预览等）；默认仍为 max-w-lg
   wide?: boolean
-}>()
+}>(), { closable: true })
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]

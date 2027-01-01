@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """生成 合同管家（contract）应用图标：3D 立体玻璃质感。
 
-设计风格：3D 立体 + 玻璃光滑质感；
+设计规范见本仓库 design/ 目录的图标设计说明；
 设计源是 design/icon/icon.svg（1024 viewBox 矢量，玻璃底板 + 合同纸 + 红章），
 本脚本把它渲染成 design/ 母版 PNG，并分发到 web 与 fnpack 的全部位置。
 
